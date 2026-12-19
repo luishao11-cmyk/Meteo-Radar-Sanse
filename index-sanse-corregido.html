@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#08111f">
+  <meta name="description" content="Previsión meteorológica multimodelo para San Sebastián de los Reyes.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Meteo Radar">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <title>Meteo Radar Sanse</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #08111f;
+      --panel: #111e30;
+      --panel2: #17263a;
+      --line: #263950;
+      --text: #e8f1fb;
+      --muted: #91a5bc;
+      --cyan: #38bdf8;
+      --blue: #60a5fa;
+      --purple: #a78bfa;
+      --green: #34d399;
+      --orange: #fbbf24;
+      --red: #fb7185;
+      --shadow: 0 16px 40px rgba(0,0,0,.22);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      background: radial-gradient(ellipse at top left, #132b45 0, transparent 42%), var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+    .wrap { width: min(1180px, calc(100% - 32px)); margin: 0 auto; padding: 26px 0 36px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:22px; }
+    .brand { display:flex; align-items:center; gap:13px; }
+    .logo { width:48px; height:48px; display:grid; place-items:center; border-radius:15px; background:linear-gradient(145deg,#164e70,#1d3a68); font-size:25px; box-shadow:var(--shadow); }
+    h1 { margin:0; font-size:clamp(19px,3vw,27px); letter-spacing:.08em; }
+    .sub { color:var(--muted); font-size:12px; margin-top:4px; letter-spacing:.12em; }
+    .status { border:1px solid var(--line); background:rgba(17,30,48,.8); border-radius:999px; padding:8px 12px; color:var(--muted); font-size:12px; white-space:nowrap; }
+    .status.ok { color:#a7f3d0; border-color:#17634e; }
+    .status.error { color:#fecdd3; border-color:#7f1d1d; }
+    .status.warning {
+      color:#fde68a;
+      border-color:#78602a;
+      background:rgba(120,96,42,.12);
+    }
+    .hero { background:linear-gradient(120deg,rgba(20,54,82,.92),rgba(17,30,48,.96)); border:1px solid #24425f; border-radius:22px; padding:22px; box-shadow:var(--shadow); margin-bottom:18px; }
+    .hero-top { display:flex; justify-content:space-between; gap:20px; align-items:flex-start; }
+    .eyebrow { color:var(--cyan); text-transform:uppercase; letter-spacing:.15em; font-size:11px; font-weight:800; }
+    .place { font-size:clamp(22px,4vw,31px); font-weight:750; margin:7px 0 5px; }
+    .coords { color:var(--muted); font-size:12px; }
+    .updated { color:var(--muted); font-size:12px; text-align:right; }
+    .metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:20px; }
+    .metric { background:rgba(8,17,31,.48); border:1px solid rgba(119,166,204,.17); border-radius:16px; padding:15px; min-width:0; }
+    .metric .label { color:var(--muted); font-size:12px; }
+    .metric .value { font-size:clamp(22px,3.5vw,31px); font-weight:750; margin-top:7px; }
+    .metric .detail { color:var(--muted); font-size:11px; margin-top:4px; }
+    .section { margin-top:20px; }
+    .section-head { display:flex; align-items:end; justify-content:space-between; gap:12px; margin:0 2px 11px; }
+    h2 { font-size:17px; margin:0; letter-spacing:.01em; }
+    .hint { color:var(--muted); font-size:11px; }
+    .models { display:grid; grid-template-columns:repeat(3,1fr); gap:13px; }
+    .card { background:linear-gradient(155deg,rgba(23,38,58,.96),rgba(17,30,48,.98)); border:1px solid var(--line); border-radius:18px; padding:17px; box-shadow:var(--shadow); min-width:0; }
+    .model-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .model-name { font-weight:800; letter-spacing:.08em; }
+    .model-tag { font-size:10px; color:var(--muted); border:1px solid var(--line); padding:4px 7px; border-radius:999px; }
+    .model-temp { font-size:27px; font-weight:750; margin:15px 0 4px; }
+    .model-desc { color:var(--muted); font-size:12px; }
+    .model-stats { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:15px; padding-top:13px; border-top:1px solid var(--line); }
+    .stat-label { color:var(--muted); font-size:10px; }
+    .stat-value { font-size:14px; font-weight:650; margin-top:4px; }
+    .ecmwf { border-top:3px solid var(--blue); } .gfs { border-top:3px solid var(--green); } .arome { border-top:3px solid var(--purple); }
+    .chart-card { padding:20px 20px 16px; }
+    .chart-wrap { position:relative; height:390px; width:100%; }
+    canvas { display:block; width:100% !important; height:100% !important; }
+    .legend-note { color:var(--muted); font-size:11px; margin-top:8px; }
+    .forecast { display:flex; flex-direction:column; gap:7px; }
+    .accumulation-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:13px;
+}
+.accumulation-card {
+  background:linear-gradient(155deg,rgba(23,38,58,.96),rgba(17,30,48,.98));
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:17px;
+  box-shadow:var(--shadow);
+  min-width:0;
+}
+.accumulation-chart-wrap {
+  position:relative;
+  height:285px;
+  width:100%;
+}
+.accumulation-note {
+  color:var(--muted);
+  font-size:11px;
+  line-height:1.55;
+  margin:10px 2px 0;
+}
+@media (max-width:760px) {
+  .accumulation-grid { grid-template-columns:1fr; }
+  .accumulation-card { padding:13px 10px; }
+  .accumulation-chart-wrap { height:260px; }
+}
+    .day-row { appearance:none; display:grid; grid-template-columns:minmax(112px,1.25fr) minmax(100px,1fr) minmax(82px,.75fr) minmax(72px,.65fr); align-items:center; gap:10px; width:100%; padding:9px 13px; color:var(--text); text-align:left; background:linear-gradient(155deg,rgba(23,38,58,.96),rgba(17,30,48,.98)); border:1px solid var(--line); border-radius:12px; cursor:pointer; transition:border-color .18s,background .18s,transform .18s; }
+    .day-row:hover { border-color:#47718f; background:#172b41; }
+    .day-row:active { transform:scale(.995); }
+    .day-row.is-selected { border-color:var(--cyan); background:linear-gradient(100deg,rgba(18,65,91,.72),rgba(17,30,48,.98)); box-shadow:inset 3px 0 0 var(--cyan); }
+    .day-date { display:flex; flex-direction:column; gap:2px; min-width:0; }
+    .day-name { color:var(--text); font-size:12px; font-weight:750; text-transform:capitalize; }
+    .day-models { color:var(--muted); font-size:10px; }
+    .day-weather { display:flex; align-items:center; gap:8px; min-width:0; }
+    .day-icon { font-size:23px; flex:0 0 auto; }
+    .day-condition { color:var(--muted); font-size:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .day-range { display:flex; align-items:baseline; justify-content:center; gap:7px; white-space:nowrap; font-size:13px; font-weight:750; }
+    .day-range .min { color:var(--muted); font-weight:550; }
+    .day-rain { color:#93c5fd; font-size:11px; text-align:right; white-space:nowrap; }
+    .rain-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px; }
+    .rain-model { background:linear-gradient(155deg,rgba(23,38,58,.96),rgba(17,30,48,.98)); border:1px solid var(--line); border-radius:16px; padding:16px; min-width:0; }
+    .rain-model.ecmwf { border-top:3px solid var(--blue); } .rain-model.gfs { border-top:3px solid var(--green); } .rain-model.arome { border-top:3px solid var(--purple); }
+    .rain-model-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:13px; }
+    .rain-model-name { font-weight:800; letter-spacing:.07em; }
+    .rain-window { color:var(--muted); font-size:10px; border:1px solid var(--line); border-radius:999px; padding:4px 7px; }
+    .rain-values { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 9px; }
+    .rain-stat-label { color:var(--muted); font-size:10px; }
+    .rain-stat-value { font-size:20px; font-weight:750; margin-top:4px; }
+    .rain-model-note { color:var(--muted); font-size:10px; line-height:1.5; margin-top:13px; padding-top:10px; border-top:1px solid var(--line); }
+    .rain-footnote { color:var(--muted); font-size:11px; line-height:1.6; margin:12px 2px 0; }
+    .forecast .day { color:var(--muted); font-size:12px; }
+    @media (max-width:760px) { .rain-grid { grid-template-columns:1fr; } .rain-model { padding:14px; } .rain-stat-value { font-size:19px; } }
+    .day-detail[hidden] { display:none !important; }
+    .day-detail-meta { color:var(--muted); font-size:12px; margin:0 0 12px; }
+    .day-chart-wrap { position:relative; height:350px; width:100%; }
+    .day-model-totals { margin-top:14px; }
+    .day-model-totals .rain-model { padding:12px; }
+    .day-model-totals .rain-stat-value { font-size:17px; }
+    @media (max-width:560px) {
+      .day-row { grid-template-columns:minmax(82px,1fr) minmax(45px,.55fr) minmax(66px,.7fr) minmax(57px,.6fr); gap:5px; padding:9px 8px; }
+      .day-name { font-size:11px; }
+      .day-models { font-size:9px; }
+      .day-weather { justify-content:center; }
+      .day-icon { font-size:21px; }
+      .day-condition { display:none; }
+      .day-range { font-size:12px; gap:4px; }
+      .day-rain { font-size:10px; }
+      .day-chart-wrap { height:310px; }
+    }
+    .radar-placeholder { display:flex; align-items:center; justify-content:center; min-height:150px; text-align:center; color:var(--muted); background:repeating-linear-gradient(135deg,rgba(56,189,248,.035) 0 10px,transparent 10px 20px),#0b1929; border:1px dashed #31516e; border-radius:14px; padding:22px; }
+    footer { color:#71869d; font-size:11px; text-align:center; margin-top:25px; line-height:1.7; }
+    .error-box { display:none; margin-top:14px; border:1px solid #7f1d1d; background:#3a1720; color:#fecdd3; border-radius:12px; padding:12px; font-size:12px; }
+    .error-box.warning {
+      border-color:#78602a;
+      background:rgba(120,96,42,.13);
+      color:#fde68a;
+    }
+    @media (max-width:760px) {
+      .wrap { width:min(100% - 22px, 620px); padding-top:17px; }
+      header { align-items:flex-start; } .status { font-size:10px; padding:7px 9px; }
+      .hero { padding:17px; } .hero-top { flex-direction:column; } .updated { text-align:left; }
+      .metrics { grid-template-columns:repeat(2,1fr); gap:9px; }
+      .models { grid-template-columns:1fr; }
+      .chart-card { padding:13px 10px 12px; }
+      .chart-wrap { height:300px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">🌦️</div>
+        <div><h1>METEO RADAR SANSE</h1><div class="sub">PREVISIÓN MULTIMODELO · SANSE</div></div>
+      </div>
+      <div id="status" class="status">Cargando datos…</div>
+    </header>
+
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="eyebrow">Ubicación de referencia</div>
+          <div class="place" id="locationName">San Sebastián de los Reyes</div>
+          <div class="coords" id="coordinates">40.5479° N · 3.6262° O · 670 m</div>
+        </div>
+        <div class="updated" id="updatedAt">Esperando radar.json</div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="label">🌡️ Temperatura</div><div class="value" id="temperature">—</div><div class="detail" id="weatherText">Situación estimada por modelo</div></div>
+        <div class="metric"><div class="label">🤗 Sensación térmica</div><div class="value" id="feels">—</div><div class="detail" id="feelsModel">Modelo ECMWF</div></div>
+        <div class="metric"><div class="label">💨 Viento</div><div class="value" id="wind">—</div><div class="detail" id="windDirection">Velocidad a 10 m</div></div>
+        <div class="metric"><div class="label">💧 Humedad</div><div class="value" id="humidity">—</div><div class="detail">Humedad relativa</div></div>
+      </div>
+      <div id="errorBox" class="error-box"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>Comparación de modelos</h2><div class="hint">Última hora disponible · datos modelizados</div></div>
+      <div class="models">
+        <article class="card ecmwf" id="ecmwf">
+          <div class="model-head"><div class="model-name" style="color:var(--blue)">ECMWF</div><div class="model-tag">IFS 0.25°</div></div>
+          <div class="model-temp" data-field="temp">—</div><div class="model-desc" data-field="description">Esperando datos</div>
+          <div class="model-stats"><div><div class="stat-label">Lluvia</div><div class="stat-value" data-field="rain">—</div></div><div><div class="stat-label">Prob. lluvia</div><div class="stat-value" data-field="prob">—</div></div><div><div class="stat-label">Viento</div><div class="stat-value" data-field="wind">—</div></div><div><div class="stat-label">Humedad</div><div class="stat-value" data-field="humidity">—</div></div></div>
+        </article>
+        <article class="card gfs" id="gfs">
+          <div class="model-head"><div class="model-name" style="color:var(--green)">GFS</div><div class="model-tag">NOAA</div></div>
+          <div class="model-temp" data-field="temp">—</div><div class="model-desc" data-field="description">Esperando datos</div>
+          <div class="model-stats"><div><div class="stat-label">Lluvia</div><div class="stat-value" data-field="rain">—</div></div><div><div class="stat-label">Prob. lluvia</div><div class="stat-value" data-field="prob">—</div></div><div><div class="stat-label">Viento</div><div class="stat-value" data-field="wind">—</div></div><div><div class="stat-label">Humedad</div><div class="stat-value" data-field="humidity">—</div></div></div>
+        </article>
+        <article class="card arome" id="arome">
+          <div class="model-head"><div class="model-name" style="color:var(--purple)">AROME</div><div class="model-tag">MÉTÉO-FRANCE HD</div></div>
+          <div class="model-temp" data-field="temp">—</div><div class="model-desc" data-field="description">Esperando datos</div>
+          <div class="model-stats"><div><div class="stat-label">Lluvia</div><div class="stat-value" data-field="rain">—</div></div><div><div class="stat-label">Prob. lluvia</div><div class="stat-value" data-field="prob">—</div></div><div><div class="stat-label">Viento</div><div class="stat-value" data-field="wind">—</div></div><div><div class="stat-label">Humedad</div><div class="stat-value" data-field="humidity">—</div></div></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>Evolución meteorológica · próximas 48 h</h2><div class="hint">Temperatura y precipitación horaria</div></div>
+      <div class="card chart-card">
+        <div class="chart-wrap"><canvas id="evolutionChart" aria-label="Gráfico de evolución de temperatura y precipitación para las próximas 48 horas"></canvas></div>
+        <div class="legend-note">Líneas: temperatura de ECMWF, GFS y AROME. Barras: precipitación horaria de los tres modelos. Cada serie se muestra solo durante las horas disponibles en su modelo.</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Acumulados de lluvia y nieve · próximas 72 h</h2>
+    <div class="hint">Barras por modelo · periodos completos de 24 h</div>
+  </div>
+
+  <div class="accumulation-grid">
+    <article class="accumulation-card">
+      <div class="section-head">
+        <h2>Lluvia acumulada</h2>
+        <div class="hint">mm / 24 h</div>
+      </div>
+      <div class="accumulation-chart-wrap">
+        <canvas id="rainAccumulationChart"></canvas>
+      </div>
+    </article>
+
+    <article class="accumulation-card">
+      <div class="section-head">
+        <h2>Nieve acumulada</h2>
+        <div class="hint">cm / 24 h</div>
+      </div>
+      <div class="accumulation-chart-wrap">
+        <canvas id="snowAccumulationChart"></canvas>
+      </div>
+    </article>
+  </div>
+
+  <div class="accumulation-note">
+    Cada barra suma las 24 horas completas de su periodo,
+    desde la próxima hora en punto. Si faltan datos o un
+    modelo no cubre las 24 horas, aparecerá sin dato.
+  </div>
+</section>
+
+    <section class="section">
+      <div class="section-head"><h2>Previsión de 7 días</h2><div class="hint">Resumen diario · modelo disponible como referencia</div></div>
+      <div id="forecast" class="forecast"><div class="day">Cargando previsión…</div></div>
+    </section>
+
+    <section id="dayDetail" class="section day-detail" hidden>
+      <div class="section-head"><h2 id="dayDetailTitle">Detalle del día</h2><div class="hint">Evolución horaria · tres modelos</div></div>
+      <div class="card chart-card">
+        <div id="dayDetailMeta" class="day-detail-meta">Selecciona un día para consultar su evolución.</div>
+        <div class="day-chart-wrap"><canvas id="dayChart" aria-label="Gráfico horario de temperatura y precipitación del día seleccionado"></canvas></div>
+        <div class="legend-note">Líneas: temperatura. Barras: precipitación horaria. Cada modelo aparece únicamente durante las horas para las que ofrece datos.</div>
+        <div id="dayModelTotals" class="rain-grid day-model-totals"></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>Análisis de lluvia y nieve</h2><div class="hint">Comparativa multimodelo · próximas 24 y 48 h</div></div>
+      <div id="rainAnalysis" class="rain-grid">
+        <article class="rain-model"><div class="rain-model-head"><span class="rain-model-name">Cargando análisis…</span></div><div class="rain-model-note">Calculando acumulados a partir de data/radar.json.</div></article>
+      </div>
+      <div class="rain-footnote">Acumulados calculados sumando las previsiones horarias de cada modelo. La nieve se expresa en cm. Los datos solo se muestran hasta donde cada modelo ofrece valores válidos; no se extrapolan horas ausentes.</div>
+    </section>
+
+    <footer>
+      METEO RADAR SANSE · San Sebastián de los Reyes (Madrid)<br>
+      Datos de previsión modelizada. No son observaciones de una estación meteorológica ni sustituyen los avisos oficiales de AEMET.<br>
+      <span id="sourceInfo">Fuente de datos: radar.json</span>
+    </footer>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script>
+    const DATA_URL = "./data/radar.json";
+    const MODEL_META = {
+      ecmwf: { title: "ECMWF", color: "#60a5fa", card: "ecmwf" },
+      gfs:   { title: "GFS", color: "#34d399", card: "gfs" },
+      arome: { title: "AROME", color: "#a78bfa", card: "arome" }
+    };
+    const WEATHER = {
+      0:["☀️","Despejado"], 1:["🌤️","Mayormente despejado"], 2:["⛅","Parcialmente nuboso"], 3:["☁️","Cubierto"],
+      45:["🌫️","Niebla"], 48:["🌫️","Niebla engelante"], 51:["🌦️","Llovizna débil"], 53:["🌦️","Llovizna"], 55:["🌧️","Llovizna intensa"],
+      56:["🌧️","Llovizna engelante"], 57:["🌧️","Llovizna engelante intensa"], 61:["🌧️","Lluvia débil"], 63:["🌧️","Lluvia"], 65:["🌧️","Lluvia intensa"],
+      66:["🌧️","Lluvia engelante"], 67:["🌧️","Lluvia engelante intensa"], 71:["🌨️","Nieve débil"], 73:["❄️","Nieve"], 75:["❄️","Nevada intensa"],
+      77:["🌨️","Granos de nieve"], 80:["🌦️","Chubascos débiles"], 81:["🌧️","Chubascos"], 82:["🌧️","Chubascos fuertes"],
+      85:["🌨️","Chubascos de nieve"], 86:["❄️","Nevadas fuertes"], 95:["⛈️","Tormenta"], 96:["⛈️","Tormenta con granizo"], 99:["⛈️","Tormenta fuerte con granizo"]
+    };
+    const valid = v => v !== null && v !== undefined && Number.isFinite(Number(v));
+    const fmt = (v, digits=1, suffix="") => valid(v) ? `${Number(v).toFixed(digits)}${suffix}` : "—";
+    const get = (arr, i) => Array.isArray(arr) && i < arr.length ? arr[i] : null;
+    const hourly = m => m && m.hourly && Array.isArray(m.hourly.time) ? m.hourly : null;
+    const daily = m => m && m.daily && Array.isArray(m.daily.time) ? m.daily : null;
+    const modelUsable = m => m && ["ok","stale"].includes(m.status);
+    function firstModelWithData(data, type="hourly") {
+      return Object.keys(MODEL_META).find(key => {
+        const model=data.models?.[key];
+        const series=type==="hourly" ? hourly(model) : daily(model);
+        return modelUsable(model) && series && Array.isArray(series.time) && series.time.length;
+      }) || null;
+    }
+    const weatherInfo = code => valid(code) && WEATHER[Number(code)] ? WEATHER[Number(code)] : ["🌡️","Sin descripción"];
+    function nearestIndex(times, now) {
+      if (!Array.isArray(times) || !times.length) return -1;
+      let best = -1, delta = Infinity;
+      times.forEach((t,i) => { const d = Math.abs(new Date(t).getTime() - now.getTime()); if (Number.isFinite(d) && d < delta) { delta=d; best=i; } });
+      return best;
+    }
+    function nextIndices(times, now, hours=48) {
+      if (!Array.isArray(times)) return [];
+      const end = now.getTime() + hours*3600000;
+      let ids = times.map((t,i)=>({i,ms:new Date(t).getTime()})).filter(x=>Number.isFinite(x.ms) && x.ms >= now.getTime()-3600000 && x.ms <= end);
+      if (!ids.length) {
+        const start = nearestIndex(times, now);
+        if (start >= 0) ids = times.slice(start, start+hours).map((_,k)=>({i:start+k,ms:new Date(times[start+k]).getTime()}));
+      }
+      return ids.map(x=>x.i);
+    }
+    function dateLabel(value, options={weekday:"short",day:"numeric",month:"short"}) {
+      const d = new Date(value + (value.length===10 ? "T12:00:00" : ""));
+      return Number.isNaN(d.getTime()) ? value : new Intl.DateTimeFormat("es-ES",options).format(d);
+    }
+    function setStatus(text, type="") {
+      const el=document.getElementById("status"); el.textContent=text; el.className="status"+(type?" "+type:"");
+    }
+    function renderCurrent(data) {
+      const key=firstModelWithData(data,"hourly");
+      const h=key ? hourly(data.models[key]) : null;
+      const now=new Date();
+      if (!h) throw new Error("No hay datos horarios utilizables en ningún modelo.");
+      const i=nearestIndex(h.time,now);
+      if (i<0) throw new Error("No se han encontrado horas válidas en los modelos disponibles.");
+      const temp=get(h.temperature_2m,i), feels=get(h.apparent_temperature,i), wind=get(h.wind_speed_10m,i);
+      const humidity=get(h.relative_humidity_2m,i), direction=get(h.wind_direction_10m,i), code=get(h.weather_code,i);
+      document.getElementById("temperature").textContent=fmt(temp,1,"°");
+      document.getElementById("feels").textContent=fmt(feels,1,"°");
+      document.getElementById("wind").textContent=fmt(wind,1," km/h");
+      document.getElementById("humidity").textContent=fmt(humidity,0,"%");
+      const info=weatherInfo(code);
+      const suffix=data.models[key].status==="stale"?" · último dato válido":"";
+      document.getElementById("weatherText").textContent=info[0]+" "+info[1]+" · estimación "+MODEL_META[key].title+suffix;
+      document.getElementById("feelsModel").textContent="Modelo "+MODEL_META[key].title;
+      document.getElementById("windDirection").textContent=valid(direction)?`Dirección ${Math.round(Number(direction))}° · velocidad a 10 m`:"Velocidad a 10 m";
+    }
+    function renderModels(data, now) {
+      Object.entries(MODEL_META).forEach(([key,meta])=>{
+        const model=data.models?.[key], h=hourly(model), card=document.getElementById(meta.card);
+        if (!modelUsable(model) || !h) {
+          card.querySelector('[data-field="description"]').textContent="Modelo no disponible";
+          card.querySelector('[data-field="temp"]').textContent="—";
+          card.querySelector('[data-field="rain"]').textContent="—";
+          card.querySelector('[data-field="prob"]').textContent="—";
+          card.querySelector('[data-field="wind"]').textContent="—";
+          card.querySelector('[data-field="humidity"]').textContent="—";
+          return;
+        }
+        const i=nearestIndex(h.time,now);
+        const temp=get(h.temperature_2m,i), code=get(h.weather_code,i), rain=get(h.precipitation,i);
+        const prob=get(h.precipitation_probability,i), wind=get(h.wind_speed_10m,i), humidity=get(h.relative_humidity_2m,i);
+        card.querySelector('[data-field="temp"]').textContent=fmt(temp,1,"°");
+        const info=weatherInfo(code);
+        card.querySelector('[data-field="description"]').textContent=info[0]+" "+info[1]+(model.status==="stale"?" · último dato válido":"");
+        card.querySelector('[data-field="rain"]').textContent=fmt(rain,1," mm");
+        card.querySelector('[data-field="prob"]').textContent=fmt(prob,0,"%");
+        card.querySelector('[data-field="wind"]').textContent=fmt(wind,1," km/h");
+        card.querySelector('[data-field="humidity"]').textContent=fmt(humidity,0,"%");
+      });
+    }
+    let chartInstance=null;
+    function renderChart(data, now) {
+      const referenceKey=firstModelWithData(data,"hourly");
+      const ref=referenceKey ? hourly(data.models[referenceKey]) : null;
+      if (!ref) return;
+      const ids=nextIndices(ref.time,now,48);
+      if (!ids.length) return;
+      const labels=ids.map(i=>dateLabel(ref.time[i],{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"}));
+      const refTimes=ids.map(i=>new Date(ref.time[i]).getTime());
+      const datasets=[];
+      Object.entries(MODEL_META).forEach(([key,meta])=>{
+        const h=hourly(data.models?.[key]);
+        const timeIndex=new Map((h?.time||[]).map((t,i)=>[new Date(t).getTime(),i]));
+        datasets.push({
+          type:"line",label:`${meta.title} · °C`,
+          data:refTimes.map(ms=>{const i=timeIndex.get(ms);return h&&i!==undefined?get(h.temperature_2m,i):null;}),
+          borderColor:meta.color,backgroundColor:meta.color,borderWidth:2.8,
+          pointRadius:0,pointHoverRadius:4,pointHitRadius:10,tension:.28,
+          spanGaps:false,yAxisID:"y",order:1
+        });
+      });
+      Object.entries(MODEL_META).forEach(([key,meta])=>{
+        const h=hourly(data.models?.[key]);
+        const timeIndex=new Map((h?.time||[]).map((t,i)=>[new Date(t).getTime(),i]));
+        const rgba=key==="ecmwf"?"rgba(56,189,248,.28)":key==="gfs"?"rgba(52,211,153,.25)":"rgba(167,139,250,.25)";
+        datasets.push({
+          type:"bar",label:`Precip. ${meta.title} · mm/h`,
+          data:refTimes.map(ms=>{const i=timeIndex.get(ms);return h&&i!==undefined?get(h.precipitation,i):null;}),
+          backgroundColor:rgba,borderColor:meta.color,borderWidth:1,
+          yAxisID:"y1",barPercentage:.62,categoryPercentage:.82,maxBarThickness:9,order:2
+        });
+      });
+      const canvas=document.getElementById("evolutionChart");
+      if(chartInstance) chartInstance.destroy();
+      if(typeof Chart==="undefined") {
+        document.querySelector(".legend-note").textContent="No se ha podido cargar la librería del gráfico. Comprueba la conexión a Internet.";
+        return;
+      }
+      chartInstance=new Chart(canvas.getContext("2d"),{
+        data:{labels,datasets},
+        options:{
+          responsive:true,maintainAspectRatio:false,
+          interaction:{mode:"index",intersect:false},
+          layout:{padding:{top:4,right:5,left:3,bottom:0}},
+          plugins:{
+            legend:{position:"top",labels:{
+              color:"#c5d5e6",usePointStyle:true,pointStyle:"circle",
+              boxWidth:8,boxHeight:8,padding:14,font:{size:window.innerWidth<600?9:11}
+            }},
+            tooltip:{backgroundColor:"#0b1726",titleColor:"#fff",bodyColor:"#dbeafe",borderColor:"#38516c",borderWidth:1,padding:11}
+          },
+          scales:{
+            x:{ticks:{color:"#91a5bc",maxTicksLimit:window.innerWidth<600?6:10,maxRotation:0,minRotation:0,autoSkip:true,font:{size:window.innerWidth<600?9:10}},grid:{color:"rgba(145,165,188,.08)"}},
+            y:{position:"left",title:{display:true,text:"Temperatura °C",color:"#91a5bc"},ticks:{color:"#91a5bc",font:{size:10}},grid:{color:"rgba(145,165,188,.1)"}},
+            y1:{position:"right",beginAtZero:true,title:{display:true,text:"Precipitación mm/h",color:"#91a5bc"},ticks:{color:"#91a5bc",font:{size:10}},grid:{drawOnChartArea:false}}
+          }
+        }
+      });
+    }
+    let dayChartInstance=null;
+    function renderSelectedDay(data, day) {
+      const panel=document.getElementById("dayDetail");
+      const title=document.getElementById("dayDetailTitle");
+      const metaLine=document.getElementById("dayDetailMeta");
+      const totals=document.getElementById("dayModelTotals");
+      panel.hidden=false;
+      title.textContent="Detalle · "+dateLabel(day,{weekday:"long",day:"numeric",month:"long"});
+      const allTimes=new Set();
+      Object.keys(MODEL_META).forEach(key=>{
+        const h=hourly(data.models?.[key]);
+        (h?.time||[]).forEach(t=>{if(String(t).slice(0,10)===day) allTimes.add(t);});
+      });
+      const times=[...allTimes].sort((a,b)=>new Date(a)-new Date(b));
+      const datasets=[];
+      const modelTotals=[];
+      Object.entries(MODEL_META).forEach(([key,modelMeta])=>{
+        const model=data.models?.[key], h=hourly(model);
+        if(!modelUsable(model) || !h) {
+          modelTotals.push({modelMeta,available:false});
+          return;
+        }
+        const idx=new Map(h.time.map((t,i)=>[t,i]));
+        const values=times.map(t=>idx.has(t)?idx.get(t):-1);
+        const rgba=key==="ecmwf"?"rgba(56,189,248,.28)":key==="gfs"?"rgba(52,211,153,.25)":"rgba(167,139,250,.25)";
+        datasets.push({
+          type:"line",label:modelMeta.title+" · °C",
+          data:times.map(t=>{const i=idx.get(t);return i!==undefined?get(h.temperature_2m,i):null; }),
+          borderColor:modelMeta.color,backgroundColor:modelMeta.color,borderWidth:2.6,
+          pointRadius:0,pointHoverRadius:4,tension:.28,spanGaps:false,yAxisID:"y",order:1
+        });
+        datasets.push({
+          type:"bar",label:"Lluvia "+modelMeta.title+" · mm/h",
+          data:times.map(t=>{const i=idx.get(t);return i!==undefined?get(h.precipitation,i):null; }),
+          backgroundColor:rgba,borderColor:modelMeta.color,borderWidth:1,
+          yAxisID:"y1",barPercentage:.78,categoryPercentage:.9,maxBarThickness:14,minBarLength:2,borderRadius:2,order:2
+        });
+        const rainVals=values.map(i=>i>=0?get(h.precipitation,i):null);
+        const snowVals=values.map(i=>i>=0?get(h.snowfall,i):null);
+        const rainKnown=rainVals.some(valid), snowKnown=snowVals.some(valid);
+        const rain=rainVals.filter(valid).reduce((s,v)=>s+Number(v),0);
+        const snow=snowVals.filter(valid).reduce((s,v)=>s+Number(v),0);
+        modelTotals.push({modelMeta,available:values.some(i=>i>=0),hours:values.filter(i=>i>=0).length,rain:rainKnown?rain:null,snow:snowKnown?snow:null});
+      });
+      metaLine.textContent=times.length
+        ? times.length+" horas disponibles en el conjunto de modelos · los horizontes pueden variar entre ECMWF, GFS y AROME."
+        : "No hay datos horarios para este día en los modelos disponibles.";
+      if(dayChartInstance) {dayChartInstance.destroy();dayChartInstance=null;}
+      const canvas=document.getElementById("dayChart");
+      if(times.length && typeof Chart!=="undefined") {
+        dayChartInstance=new Chart(canvas.getContext("2d"),{
+          data:{labels:times.map(t=>dateLabel(t,{hour:"2-digit",minute:"2-digit"})),datasets},
+          options:{
+            responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},
+            layout:{padding:{top:4,right:4,left:2,bottom:0}},
+            plugins:{
+              legend:{position:"top",labels:{color:"#c5d5e6",usePointStyle:true,pointStyle:"circle",boxWidth:8,boxHeight:8,padding:window.innerWidth<600?8:13,font:{size:window.innerWidth<600?8:10}}},
+              tooltip:{backgroundColor:"#0b1726",titleColor:"#fff",bodyColor:"#dbeafe",borderColor:"#38516c",borderWidth:1,padding:10}
+            },
+            scales:{
+              x:{ticks:{color:"#91a5bc",maxTicksLimit:window.innerWidth<600?7:12,maxRotation:0,minRotation:0,autoSkip:true,font:{size:9}},grid:{color:"rgba(145,165,188,.08)"}},
+              y:{position:"left",title:{display:true,text:"Temperatura °C",color:"#91a5bc"},ticks:{color:"#91a5bc",font:{size:9}},grid:{color:"rgba(145,165,188,.1)"}},
+              y1:{position:"right",beginAtZero:true,title:{display:true,text:"Lluvia mm/h",color:"#91a5bc"},ticks:{color:"#91a5bc",font:{size:9}},grid:{drawOnChartArea:false}}
+            }
+          }
+        });
+      }
+      totals.innerHTML=modelTotals.map(({modelMeta,available,hours,rain,snow})=>`
+        <article class="rain-model ${modelMeta.card}">
+          <div class="rain-model-head"><span class="rain-model-name" style="color:${modelMeta.color}">${modelMeta.title}</span><span class="rain-window">${available?hours+" h":"Sin datos"}</span></div>
+          <div class="rain-values">
+            <div><div class="rain-stat-label">Lluvia del día</div><div class="rain-stat-value">${fmt(rain,1," mm")}</div></div>
+            <div><div class="rain-stat-label">Nieve del día</div><div class="rain-stat-value">${fmt(snow,1," cm")}</div></div>
+          </div>
+        </article>`).join("");
+      panel.scrollIntoView({behavior:"smooth",block:"start"});
+    }
+    let rainAccumulationInstance = null;
+let snowAccumulationInstance = null;
+
+function renderAccumulationCharts(data, now) {
+  const startMs = Math.ceil(now.getTime() / 3600000) * 3600000;
+  const labels = ["0–24 h", "24–48 h", "48–72 h"];
+  const totals = { rain: [], snow: [] };
+
+  Object.entries(MODEL_META).forEach(([key, meta]) => {
+    const model = data.models?.[key];
+    const h = hourly(model);
+
+    if (!modelUsable(model) || !h) {
+      totals.rain.push({
+        label: meta.title,
+        data: [null, null, null],
+        backgroundColor: meta.color
+      });
+      totals.snow.push({
+        label: meta.title,
+        data: [null, null, null],
+        backgroundColor: meta.color
+      });
+      return;
+    }
+
+    const index = new Map(
+      h.time.map((t, i) => [new Date(t).getTime(), i])
+    );
+
+    const sumWindow = field => [0, 1, 2].map(w => {
+      const values = [];
+
+      for (let hour = 0; hour < 24; hour++) {
+        const i = index.get(
+          startMs + (w * 24 + hour) * 3600000
+        );
+
+        if (i === undefined || !valid(get(h[field], i))) {
+          return null;
+        }
+
+        values.push(Number(get(h[field], i)));
+      }
+
+      return values.reduce((a, b) => a + b, 0);
+    });
+
+    totals.rain.push({
+      label: meta.title,
+      data: sumWindow("precipitation"),
+      backgroundColor: meta.color + "99",
+      borderColor: meta.color,
+      borderWidth: 1
+    });
+
+    totals.snow.push({
+      label: meta.title,
+      data: sumWindow("snowfall"),
+      backgroundColor: meta.color + "99",
+      borderColor: meta.color,
+      borderWidth: 1
+    });
+  });
+
+  if (typeof Chart === "undefined") return;
+
+  const build = (id, unit, datasets, previous) => {
+    const canvas = document.getElementById(id);
+    if (!canvas) return previous;
+    if (previous) previous.destroy();
+
+    return new Chart(canvas.getContext("2d"), {
+      type: "bar",
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: {
+            position: "top",
+            labels: {
+              color: "#c5d5e6",
+              usePointStyle: true,
+              pointStyle: "circle",
+              boxWidth: 8,
+              boxHeight: 8,
+              padding: 12,
+              font: { size: window.innerWidth < 600 ? 9 : 11 }
+            }
+          },
+          tooltip: {
+            callbacks: {
+              label: ctx =>
+                " " + ctx.dataset.label + ": " +
+                (ctx.parsed.y === null
+                  ? "Sin datos"
+                  : Number(ctx.parsed.y).toFixed(1) + " " + unit)
+            }
+          }
+        },
+        scales: {
+          x: {
+            ticks: { color: "#91a5bc", maxRotation: 0 },
+            grid: { color: "rgba(145,165,188,.08)" }
+          },
+          y: {
+            beginAtZero: true,
+            title: { display: true, text: unit, color: "#91a5bc" },
+            ticks: { color: "#91a5bc" },
+            grid: { color: "rgba(145,165,188,.1)" }
+          }
+        }
+      }
+    });
+  };
+
+  rainAccumulationInstance = build(
+    "rainAccumulationChart", "mm", totals.rain,
+    rainAccumulationInstance
+  );
+
+  snowAccumulationInstance = build(
+    "snowAccumulationChart", "cm", totals.snow,
+    snowAccumulationInstance
+  );
+}
+    function renderForecast(data, now) {
+      const referenceKey=firstModelWithData(data,"daily");
+      const d=referenceKey ? daily(data.models[referenceKey]) : null;
+      const container=document.getElementById("forecast");
+      if(!d) { container.innerHTML='<div class="day-row">No hay datos diarios disponibles en los modelos.</div>'; return; }
+      const today=now.toISOString().slice(0,10);
+      let ids=d.time.map((t,i)=>({t,i})).filter(x=>x.t>=today).slice(0,7);
+      if(!ids.length) ids=d.time.map((t,i)=>({t,i})).slice(-7);
+      container.innerHTML=ids.map(({t,i})=>{
+        const info=weatherInfo(get(d.weather_code,i));
+        const max=get(d.temperature_2m_max,i), min=get(d.temperature_2m_min,i);
+        const rain=get(d.precipitation_sum,i);
+        const modelsAvailable=Object.keys(MODEL_META).filter(key=>{
+          const md=daily(data.models?.[key]);
+          const j=md?.time?.indexOf(t)??-1;
+          return j>=0 && (valid(get(md.temperature_2m_max,j)) || valid(get(md.temperature_2m_min,j)));
+        }).length;
+        const modelLabel=modelsAvailable+" modelo"+(modelsAvailable===1?"":"s");
+        return `<button class="day-row" type="button" data-date="${t}" aria-pressed="false" aria-label="Ver evolución meteorológica del ${dateLabel(t,{weekday:"long",day:"numeric",month:"long"})}">
+          <span class="day-date"><span class="day-name">${dateLabel(t,{weekday:"long",day:"numeric",month:"short"})}</span><span class="day-models">${modelLabel} disponibles</span></span>
+          <span class="day-weather"><span class="day-icon" title="${info[1]}">${info[0]}</span><span class="day-condition">${info[1]}</span></span>
+          <span class="day-range"><span>${fmt(max,0,"°")}</span><span class="min">${fmt(min,0,"°")}</span></span>
+          <span class="day-rain">☔ ${fmt(rain,1," mm")}</span>
+        </button>`;
+      }).join("");
+      container.querySelectorAll(".day-row[data-date]").forEach(button=>{
+        button.addEventListener("click",()=>{
+          container.querySelectorAll(".day-row").forEach(row=>{
+            row.classList.toggle("is-selected",row===button);
+            row.setAttribute("aria-pressed",row===button?"true":"false");
+          });
+          renderSelectedDay(data,button.dataset.date);
+        });
+      });
+    }
+    function renderRainAnalysis(data, now) {
+      const container=document.getElementById("rainAnalysis");
+      const referenceKey=firstModelWithData(data,"hourly");
+      const base=referenceKey ? hourly(data.models[referenceKey]) : null;
+      if(!base) { container.innerHTML='<article class="rain-model"><div class="rain-model-note">No hay horas de referencia para calcular los acumulados.</div></article>'; return; }
+      const reference=nextIndices(base.time,now,48).map(i=>new Date(base.time[i]).getTime());
+      const cards=Object.entries(MODEL_META).map(([key,meta])=>{
+        const model=data.models?.[key], h=hourly(model);
+        if(!modelUsable(model) || !h) return `<article class="rain-model ${meta.card}"><div class="rain-model-head"><span class="rain-model-name">${meta.title}</span></div><div class="rain-model-note">Modelo no disponible en esta actualización.</div></article>`;
+        const index=new Map(h.time.map((t,i)=>[new Date(t).getTime(),i]));
+        const values=reference.map(ms=>index.has(ms)?index.get(ms):-1);
+        const summarize=hours=>{
+          const selected=values.slice(0,hours);
+          const rain=selected.reduce((sum,i)=>sum+(i>=0&&valid(get(h.precipitation,i))?Number(get(h.precipitation,i)):0),0);
+          const snow=selected.reduce((sum,i)=>sum+(i>=0&&valid(get(h.snowfall,i))?Number(get(h.snowfall,i)):0),0);
+          const rainKnown=selected.some(i=>i>=0&&valid(get(h.precipitation,i)));
+          const snowKnown=selected.some(i=>i>=0&&valid(get(h.snowfall,i)));
+          const probs=selected.map(i=>i>=0?get(h.precipitation_probability,i):null).filter(valid).map(Number);
+          const peak=selected.map(i=>i>=0?get(h.precipitation,i):null).filter(valid).map(Number);
+          return {rain:rainKnown?rain:null,snow:snowKnown?snow:null,prob:probs.length?Math.max(...probs):null,peak:peak.length?Math.max(...peak):null};
+        };
+        const a=summarize(24), b=summarize(48);
+        const available=values.filter(i=>i>=0).length;
+        const stat=(label,value)=>`<div><div class="rain-stat-label">${label}</div><div class="rain-stat-value">${value}</div></div>`;
+        return `<article class="rain-model ${meta.card}">
+          <div class="rain-model-head"><span class="rain-model-name" style="color:${meta.color}">${meta.title}</span><span class="rain-window">${available} h disponibles${model.status==="stale"?" · anteriores":""}</span></div>
+          <div class="rain-values">
+            ${stat('Lluvia · 24 h',fmt(a.rain,1,' mm'))}${stat('Lluvia · 48 h',fmt(b.rain,1,' mm'))}
+            ${stat('Nieve · 24 h',fmt(a.snow,1,' cm'))}${stat('Nieve · 48 h',fmt(b.snow,1,' cm'))}
+            ${stat('Probabilidad máxima · 48 h',fmt(b.prob,0,'%'))}${stat('Intensidad máxima · 48 h',fmt(b.peak,1,' mm/h'))}
+          </div>
+          <div class="rain-model-note">${available?`Acumulados calculados con ${Math.min(available,48)} horas coincidentes con la escala temporal de referencia.`:'Sin horas coincidentes para comparar.'} Los valores desconocidos no se estiman.</div>
+        </article>`;
+      });
+      container.innerHTML=cards.join('');
+    }
+    async function loadData() {
+      setStatus("Cargando datos…");
+      try {
+        const response=await fetch(DATA_URL,{cache:"no-store"});
+        if(!response.ok) throw new Error(`No se pudo leer ${DATA_URL} (HTTP ${response.status}).`);
+        const data=await response.json();
+        if(!data || !data.models) throw new Error("El archivo JSON no tiene la estructura esperada.");
+        if(!firstModelWithData(data,"hourly")) throw new Error("El JSON no contiene datos horarios utilizables en ningún modelo.");
+        const loc=data.location||{};
+        document.getElementById("locationName").textContent=loc.name||"San Sebastián de los Reyes";
+        if(valid(loc.latitude)&&valid(loc.longitude)) {
+          document.getElementById("coordinates").textContent=`${Number(loc.latitude).toFixed(4)}° N · ${Math.abs(Number(loc.longitude)).toFixed(4)}° O · ${fmt(loc.elevation,0," m")}`;
+        }
+        const now=new Date();
+        renderCurrent(data);
+        renderModels(data,now);
+        renderChart(data,now);
+        renderAccumulationCharts(data,now);
+        renderForecast(data,now);
+        renderRainAnalysis(data,now);
+        const generated=data.generated_at?new Date(data.generated_at):null;
+        const generatedText=generated&&!Number.isNaN(generated.getTime())?new Intl.DateTimeFormat("es-ES",{dateStyle:"short",timeStyle:"short"}).format(generated):"fecha no disponible";
+        document.getElementById("updatedAt").textContent=`Datos generados: ${generatedText}`;
+        document.getElementById("sourceInfo").textContent=`Fuente: data/radar.json · ${data.summary?.models_available??"—"} de ${data.summary?.models_requested??"—"} modelos utilizables`;
+                const staleModels=Object.keys(MODEL_META).filter(key=>data.models?.[key]?.status==="stale");
+        const failedModels=Object.keys(MODEL_META).filter(key=>data.models?.[key]?.status==="error");
+        const box=document.getElementById("errorBox");
+
+        const staleNames=staleModels.map(key=>MODEL_META[key].title);
+        const failedNames=failedModels.map(key=>MODEL_META[key].title);
+
+        if(failedModels.length) {
+          setStatus("Datos parciales","error");
+          box.className="error-box";
+          box.style.display="block";
+
+          let message="";
+          if(staleModels.length) {
+            message+="Se conservan los últimos datos válidos de: "+staleNames.join(", ")+". ";
+          }
+          message+="Sin datos disponibles para: "+failedNames.join(", ")+".";
+          box.textContent=message;
+
+        } else if(staleModels.length) {
+          setStatus("Actualización pendiente","warning");
+          box.className="error-box warning";
+          box.style.display="block";
+
+          const details=staleModels.map(key=>{
+            const model=data.models[key];
+            const date=model.last_successful_at||model.retrieved_at;
+            if(!date) return MODEL_META[key].title;
+            const parsed=new Date(date);
+            if(Number.isNaN(parsed.getTime())) return MODEL_META[key].title;
+            const formatted=new Intl.DateTimeFormat("es-ES",{
+              dateStyle:"short",
+              timeStyle:"short"
+            }).format(parsed);
+            return MODEL_META[key].title+" (último dato válido: "+formatted+")";
+          });
+
+          box.textContent="Actualización temporal pendiente de: "+details.join(", ")+". Se muestran sus últimos datos válidos. La página volverá a comprobar los datos automáticamente.";
+
+        } else {
+          setStatus("Todo actualizado","ok");
+          box.style.display="none";
+          box.className="error-box";
+        }
+      } catch(error) {
+        console.error(error); setStatus("Error de datos","error");
+        const box=document.getElementById("errorBox"); box.className="error-box"; box.style.display="block";
+        box.textContent=`No se han podido cargar los datos meteorológicos. ${error.message} Comprueba que index.html está en la raíz y que radar.json está dentro de la carpeta data.`;
+      }
+    }
+    loadData();
+    // Refresca el JSON cada 10 minutos sin almacenar una copia en caché.
+    setInterval(loadData,10*60*1000);
+  </script>
+  <script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
+        .catch(error => console.error("Error registrando la aplicación:", error));
+    });
+  }
+  </script>
+</body>
+</html>
