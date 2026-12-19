@@ -80,6 +80,35 @@
     canvas { display:block; width:100% !important; height:100% !important; }
     .legend-note { color:var(--muted); font-size:11px; margin-top:8px; }
     .forecast { display:flex; flex-direction:column; gap:7px; }
+    .accumulation-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:13px;
+}
+.accumulation-card {
+  background:linear-gradient(155deg,rgba(23,38,58,.96),rgba(17,30,48,.98));
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:17px;
+  box-shadow:var(--shadow);
+  min-width:0;
+}
+.accumulation-chart-wrap {
+  position:relative;
+  height:285px;
+  width:100%;
+}
+.accumulation-note {
+  color:var(--muted);
+  font-size:11px;
+  line-height:1.55;
+  margin:10px 2px 0;
+}
+@media (max-width:760px) {
+  .accumulation-grid { grid-template-columns:1fr; }
+  .accumulation-card { padding:13px 10px; }
+  .accumulation-chart-wrap { height:260px; }
+}
     .day-row { appearance:none; display:grid; grid-template-columns:minmax(112px,1.25fr) minmax(100px,1fr) minmax(82px,.75fr) minmax(72px,.65fr); align-items:center; gap:10px; width:100%; padding:9px 13px; color:var(--text); text-align:left; background:linear-gradient(155deg,rgba(23,38,58,.96),rgba(17,30,48,.98)); border:1px solid var(--line); border-radius:12px; cursor:pointer; transition:border-color .18s,background .18s,transform .18s; }
     .day-row:hover { border-color:#47718f; background:#172b41; }
     .day-row:active { transform:scale(.995); }
@@ -198,6 +227,41 @@
         <div class="legend-note">Líneas: temperatura de ECMWF, GFS y AROME. Barras: precipitación horaria de los tres modelos. Cada serie se muestra solo durante las horas disponibles en su modelo.</div>
       </div>
     </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Acumulados de lluvia y nieve · próximas 72 h</h2>
+    <div class="hint">Barras por modelo · periodos completos de 24 h</div>
+  </div>
+
+  <div class="accumulation-grid">
+    <article class="accumulation-card">
+      <div class="section-head">
+        <h2>Lluvia acumulada</h2>
+        <div class="hint">mm / 24 h</div>
+      </div>
+      <div class="accumulation-chart-wrap">
+        <canvas id="rainAccumulationChart"></canvas>
+      </div>
+    </article>
+
+    <article class="accumulation-card">
+      <div class="section-head">
+        <h2>Nieve acumulada</h2>
+        <div class="hint">cm / 24 h</div>
+      </div>
+      <div class="accumulation-chart-wrap">
+        <canvas id="snowAccumulationChart"></canvas>
+      </div>
+    </article>
+  </div>
+
+  <div class="accumulation-note">
+    Cada barra suma las 24 horas completas de su periodo,
+    desde la próxima hora en punto. Si faltan datos o un
+    modelo no cubre las 24 horas, aparecerá sin dato.
+  </div>
+</section>
 
     <section class="section">
       <div class="section-head"><h2>Previsión de 7 días</h2><div class="hint">Resumen diario · modelo disponible como referencia</div></div>
@@ -461,6 +525,134 @@
         </article>`).join("");
       panel.scrollIntoView({behavior:"smooth",block:"start"});
     }
+    let rainAccumulationInstance = null;
+let snowAccumulationInstance = null;
+
+function renderAccumulationCharts(data, now) {
+  const startMs = Math.ceil(now.getTime() / 3600000) * 3600000;
+  const labels = ["0–24 h", "24–48 h", "48–72 h"];
+  const totals = { rain: [], snow: [] };
+
+  Object.entries(MODEL_META).forEach(([key, meta]) => {
+    const model = data.models?.[key];
+    const h = hourly(model);
+
+    if (!modelUsable(model) || !h) {
+      totals.rain.push({
+        label: meta.title,
+        data: [null, null, null],
+        backgroundColor: meta.color
+      });
+      totals.snow.push({
+        label: meta.title,
+        data: [null, null, null],
+        backgroundColor: meta.color
+      });
+      return;
+    }
+
+    const index = new Map(
+      h.time.map((t, i) => [new Date(t).getTime(), i])
+    );
+
+    const sumWindow = field => [0, 1, 2].map(w => {
+      const values = [];
+
+      for (let hour = 0; hour < 24; hour++) {
+        const i = index.get(
+          startMs + (w * 24 + hour) * 3600000
+        );
+
+        if (i === undefined || !valid(get(h[field], i))) {
+          return null;
+        }
+
+        values.push(Number(get(h[field], i)));
+      }
+
+      return values.reduce((a, b) => a + b, 0);
+    });
+
+    totals.rain.push({
+      label: meta.title,
+      data: sumWindow("precipitation"),
+      backgroundColor: meta.color + "99",
+      borderColor: meta.color,
+      borderWidth: 1
+    });
+
+    totals.snow.push({
+      label: meta.title,
+      data: sumWindow("snowfall"),
+      backgroundColor: meta.color + "99",
+      borderColor: meta.color,
+      borderWidth: 1
+    });
+  });
+
+  if (typeof Chart === "undefined") return;
+
+  const build = (id, unit, datasets, previous) => {
+    const canvas = document.getElementById(id);
+    if (!canvas) return previous;
+    if (previous) previous.destroy();
+
+    return new Chart(canvas.getContext("2d"), {
+      type: "bar",
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: {
+            position: "top",
+            labels: {
+              color: "#c5d5e6",
+              usePointStyle: true,
+              pointStyle: "circle",
+              boxWidth: 8,
+              boxHeight: 8,
+              padding: 12,
+              font: { size: window.innerWidth < 600 ? 9 : 11 }
+            }
+          },
+          tooltip: {
+            callbacks: {
+              label: ctx =>
+                " " + ctx.dataset.label + ": " +
+                (ctx.parsed.y === null
+                  ? "Sin datos"
+                  : Number(ctx.parsed.y).toFixed(1) + " " + unit)
+            }
+          }
+        },
+        scales: {
+          x: {
+            ticks: { color: "#91a5bc", maxRotation: 0 },
+            grid: { color: "rgba(145,165,188,.08)" }
+          },
+          y: {
+            beginAtZero: true,
+            title: { display: true, text: unit, color: "#91a5bc" },
+            ticks: { color: "#91a5bc" },
+            grid: { color: "rgba(145,165,188,.1)" }
+          }
+        }
+      }
+    });
+  };
+
+  rainAccumulationInstance = build(
+    "rainAccumulationChart", "mm", totals.rain,
+    rainAccumulationInstance
+  );
+
+  snowAccumulationInstance = build(
+    "snowAccumulationChart", "cm", totals.snow,
+    snowAccumulationInstance
+  );
+}
     function renderForecast(data, now) {
       const referenceKey=firstModelWithData(data,"daily");
       const d=referenceKey ? daily(data.models[referenceKey]) : null;
@@ -546,7 +738,12 @@
           document.getElementById("coordinates").textContent=`${Number(loc.latitude).toFixed(4)}° N · ${Math.abs(Number(loc.longitude)).toFixed(4)}° O · ${fmt(loc.elevation,0," m")}`;
         }
         const now=new Date();
-        renderCurrent(data); renderModels(data,now); renderChart(data,now); renderForecast(data,now); renderRainAnalysis(data,now);
+        renderCurrent(data);
+        renderModels(data,now);
+        renderChart(data,now);
+        renderAccumulationCharts(data,now);
+        renderForecast(data,now);
+        renderRainAnalysis(data,now);
         const generated=data.generated_at?new Date(data.generated_at):null;
         const generatedText=generated&&!Number.isNaN(generated.getTime())?new Intl.DateTimeFormat("es-ES",{dateStyle:"short",timeStyle:"short"}).format(generated):"fecha no disponible";
         document.getElementById("updatedAt").textContent=`Datos generados: ${generatedText}`;
