@@ -1,2 +1,2 @@
-Ensemble manual trigger: 0
+Ensemble manual trigger: 1
 Cambia este valor para solicitar una nueva actualización de ensembles.
