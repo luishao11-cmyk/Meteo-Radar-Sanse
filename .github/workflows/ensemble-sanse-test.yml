@@ -1,0 +1,44 @@
+name: Meteo Radar Sanse - Prueba Ensemble Fase 1
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ensemble-sanse-fase1
+  cancel-in-progress: false
+
+jobs:
+  probar-ensembles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencia
+        run: |
+          python -m pip install --upgrade pip
+          pip install "requests>=2.31.0,<3.0.0"
+
+      - name: Consultar ECMWF Ensemble y GEFS
+        run: python meteo_ensemble_test.py
+
+      - name: Publicar resultados como artefacto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ensemble-sanse-fase1-resultados
+          path: |
+            ensemble_test_sanse.json
+            ensemble_test_sanse.md
+          if-no-files-found: warn
+          retention-days: 14
