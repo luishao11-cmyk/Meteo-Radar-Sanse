@@ -2,7 +2,11 @@
 name: Meteo Radar Sanse - Actualización Ensembles
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - ensemble-sanse-fase1
+    paths:
+      - ".github/ensemble-trigger.txt"
 
 permissions:
   contents: write
@@ -13,7 +17,7 @@ concurrency:
 
 jobs:
   actualizar-ensembles:
-    # Solo se permite ejecutar en la rama experimental.
+    # Barrera de seguridad: solo la rama experimental.
     if: github.ref == 'refs/heads/ensemble-sanse-fase1'
     runs-on: ubuntu-latest
     timeout-minutes: 20
