@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Genera data/ensemble.json para la sección Ensemble de Meteo Radar Sanse.
@@ -19,7 +20,7 @@ LOCATION = {"name": "San Sebastián de los Reyes", "latitude": 40.5479, "longitu
 MODELS = {
     "ecmwf": {"name": "ECMWF IFS Ensemble", "api_id": "ecmwf_ifs025_ensemble", "total": 51, "perturbed": 50},
     "gefs": {"name": "NOAA GEFS", "api_id": "ncep_gefs025", "total": 31, "perturbed": 30},
-    "icon": {"name": "DWD ICON-EU EPS", "api_id": "icon_eu_eps", "total": 40, "perturbed": 39},
+    "icon": {"name": "DWD ICON-EU EPS", "api_id": "dwd_icon_eu_eps", "total": 40, "perturbed": 39},
 }
 
 def finite(value):
