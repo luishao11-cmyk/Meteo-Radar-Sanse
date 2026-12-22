@@ -13,7 +13,7 @@ on:
       - ".github/workflows/validar-mapas-cam.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: validar-mapas-meteo-cam
@@ -49,6 +49,18 @@ jobs:
       - name: Construir y validar contorno oficial continuo de Madrid
         run: python scripts/construir_limite_cam.py
 
+      - name: Guardar contorno oficial y auditoría en la rama experimental
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/mapas_cam_limite_oficial.geojson data/mapas_cam_limite_oficial_informe.json
+          if git diff --cached --quiet; then
+            echo "El contorno oficial no ha cambiado."
+          else
+            git commit -m "Añadir contorno oficial de la Comunidad de Madrid"
+            git push origin HEAD:mapas-meteo-cam-fase1
+          fi
+
       - name: Publicar informe de validación
         if: always()
         uses: actions/upload-artifact@v4
@@ -56,6 +68,8 @@ jobs:
           name: validacion-fuentes-mapas-meteo-cam
           path: |
             data/mapas_cam_validacion.json
+            data/mapas_cam_limite_oficial.geojson
+            data/mapas_cam_limite_oficial_informe.json
             data/wfs_cam_inspeccion/
             data/wfs_cam_geometrias/
           if-no-files-found: warn
