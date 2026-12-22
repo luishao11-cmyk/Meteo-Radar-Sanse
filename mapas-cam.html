@@ -85,9 +85,17 @@
     .wx-marker .temps{display:flex;flex-direction:column;line-height:1.1}
     .wx-marker .max{font-size:11px;font-weight:850}
     .wx-marker .min{font-size:8px;color:#a8bed3;margin-top:2px}
-    .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#102036;color:#e8f1fb}
-    .leaflet-popup-content{margin:12px 14px;min-width:205px}
-    .leaflet-container a.leaflet-popup-close-button{color:#b8c8d8}
+    .location-overlay{position:absolute;inset:0;z-index:900;display:flex;align-items:center;justify-content:center;padding:12px;pointer-events:none}
+    .location-overlay[hidden]{display:none}
+    .location-card{position:relative;width:min(350px,100%);max-height:calc(100% - 8px);overflow:auto;pointer-events:auto;background:rgba(16,32,54,.98);color:#e8f1fb;border:1px solid rgba(125,211,252,.42);border-radius:15px;box-shadow:0 12px 38px rgba(0,0,0,.48);padding:14px}
+    .location-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 24px 10px 0}
+    .location-card-title{font-size:13px;font-weight:850}
+    .location-card-close{position:absolute;right:9px;top:8px;width:30px;height:30px;border:0;border-radius:8px;background:rgba(255,255,255,.09);color:#e8f1fb;font-size:20px;cursor:pointer}
+    .location-card .popup-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .location-card .popup-item{min-width:0}
+    .location-card .popup-value{overflow-wrap:anywhere}
+    .map-shell{touch-action:pan-x pan-y}
+    @media(max-width:760px){.location-overlay{padding:10px}.location-card{width:min(340px,100%);padding:12px}.location-card .popup-grid{gap:6px}.location-card .popup-item{padding:6px}}
     .popup-title{font-size:13px;font-weight:850;margin-bottom:8px}
     .popup-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
     .popup-item{border:1px solid rgba(145,165,188,.16);border-radius:8px;padding:7px;background:rgba(8,17,31,.35)}
@@ -143,6 +151,12 @@
       <div class="map-shell">
         <div id="map" role="img" aria-label="Mapa meteorológico de la Comunidad de Madrid con nueve localidades"></div>
         <div class="map-status" id="mapStatus">Preparando mapa…</div>
+        <div class="location-overlay" id="locationOverlay" hidden>
+          <div class="location-card" role="dialog" aria-modal="false" aria-labelledby="locationCardTitle">
+            <button class="location-card-close" id="locationCardClose" type="button" aria-label="Cerrar ficha">×</button>
+            <div id="locationCardContent"></div>
+          </div>
+        </div>
       </div>
       <div class="legend">
         <span><i style="background:#60a5fa"></i>ECMWF</span>
@@ -327,6 +341,14 @@
         "AROME HD ofrece hasta 48 horas. A 72 h se muestra N/A; ARPEGE Europe no sustituye al resto de variables de AROME.":
         "Resumen acumulado desde la primera hora de previsión disponible hasta "+currentHorizon+" horas. No se rellenan horas ausentes.";
     }
+    function showLocationCard(summary){
+      const overlay=document.getElementById("locationOverlay");
+      const content=document.getElementById("locationCardContent");
+      content.innerHTML='<div class="location-card-head"><div class="location-card-title" id="locationCardTitle">'+escapeHtml(summary.location.name)+' · '+MODEL_LABELS[summary.model]+'</div></div>'+popupHtml(summary);
+      overlay.hidden=false;
+    }
+    function hideLocationCard(){document.getElementById("locationOverlay").hidden=true;}
+    document.getElementById("locationCardClose").addEventListener("click",hideLocationCard);
     function renderMarkers(){
       if(!map)return;
       if(markersLayer)markersLayer.remove();
@@ -350,11 +372,8 @@
           L.circleMarker(truePosition,{radius:3,color:MODEL_COLORS[currentModel],weight:1.5,fillColor:"#08111f",fillOpacity:1,interactive:false}).addTo(markersLayer);
         }
         const marker=L.marker(labelPosition,{icon:markerIcon(s),title:location.name});
-        // La ficha se abre centrada en el área visible del mapa y no se auto-cierra al desplazarlo.
-        marker.bindPopup(popupHtml(s),{maxWidth:310,maxHeight:Math.max(180,Math.floor(map.getSize().y*0.68)),autoPan:false,keepInView:false});
-        marker.on("click",()=>{
-          map.panTo(labelPosition,{animate:false});
-        });
+        // Ficha HTML independiente de Leaflet: siempre centrada en el mapa y sin auto-cierre.
+        marker.on("click",()=>showLocationCard(s));
         marker.addTo(markersLayer);shown++;
       }
       document.getElementById("mapStatus").textContent=shown+" / 9 localidades · "+MODEL_LABELS[currentModel]+" · "+currentHorizon+" h";
