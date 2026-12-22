@@ -79,6 +79,8 @@ const path = require("node:path");
       await page.locator(".leaflet-marker-icon").first().click({ force: true });
       await page.waitForSelector(".leaflet-popup-content");
       popup = await page.locator(".leaflet-popup-content").innerText();
+      await page.waitForTimeout(3000);
+      var popupPersistent = await page.locator(".leaflet-popup-content").count() === 1;
       await page.screenshot({ path: path.join(out, "mapas-cam-arome.png"), fullPage: true });
     }
 
@@ -87,13 +89,13 @@ const path = require("node:path");
     await page.waitForTimeout(10000);
     await page.screenshot({ path: path.join(out, "mapas-cam-movil.png"), fullPage: true });
 
-    const report = { desktop, alertChecks, horizon48, horizon72, arome, popup, pageErrors: errors, failedRequests };
+    const report = { desktop, alertChecks, horizon48, horizon72, arome, popup, popupPersistent: typeof popupPersistent !== "undefined" ? popupPersistent : null, pageErrors: errors, failedRequests };
     fs.writeFileSync(path.join(out, "resultado-preview.json"), JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report, null, 2));
     if (desktop.markers !== 9 || desktop.rows !== 9 || !horizon48?.includes("48 h") ||
         !horizon72?.includes("72 h") || arome.activeModel !== "arome" || arome.selectedHorizon !== "48" ||
         !arome.horizon72Disabled || !arome.snowNoteVisible || !popup.includes("ARPEGE Europe") ||
-        !popup.includes("Temperatura máx.") || desktop.alertCards < 1 ||
+        !popup.includes("Temperatura máx.") || (typeof popupPersistent !== "undefined" && !popupPersistent) || desktop.alertCards < 1 ||
         !desktop.alertText.includes("ACTIVO") || !desktop.alertText.includes("AMARILLO") ||
         !alertChecks.expiredHidden || !alertChecks.upcomingMarked ||
         !alertChecks.errorNotReportedAsClear || errors.length) process.exitCode = 1;
