@@ -72,6 +72,11 @@
     .alert-area{font-size:10px;color:#cbd5e1;margin-top:5px}
     .alert-desc{font-size:10px;color:var(--muted);line-height:1.55;margin-top:6px;white-space:pre-line}
     .alert-meta{font-size:9px;color:#71869d;margin-top:7px}
+    .alert-badges{display:flex;align-items:center;gap:6px;flex-shrink:0}
+    .alert-state{font-size:8px;font-weight:900;letter-spacing:.07em;padding:4px 6px;border-radius:7px;background:rgba(52,211,153,.12);color:#6ee7b7}
+    .alert-card.upcoming{border-left-color:var(--blue)}
+    .alert-card.upcoming .alert-state{background:rgba(96,165,250,.13);color:#bfdbfe}
+    .alerts-updated{font-size:9px;color:#71869d;margin-bottom:8px}
     .empty{border:1px dashed #31516e;background:rgba(8,17,31,.35);border-radius:12px;padding:15px;color:var(--muted);font-size:11px;line-height:1.6}
     .error{color:#fecdd3;border-color:#7f1d1d;background:rgba(127,29,29,.13)}
     footer{margin-top:22px;color:#71869d;font-size:10px;text-align:center;line-height:1.7}
@@ -381,49 +386,104 @@
       map.setMinZoom(map.getZoom()-1);
       map.on("zoomend moveend",renderMarkers);
     }
+    function parseAlertDate(value){
+      if(!value)return null;
+      const parsed=new Date(value);
+      return Number.isNaN(parsed.getTime())?null:parsed;
+    }
+    function formatAlertDate(value){
+      const parsed=parseAlertDate(value);
+      if(!parsed)return "no indicada";
+      return new Intl.DateTimeFormat("es-ES",{
+        timeZone:"Europe/Madrid",day:"2-digit",month:"2-digit",
+        year:"numeric",hour:"2-digit",minute:"2-digit"
+      }).format(parsed);
+    }
     function renderAlerts(data){
       const root=document.getElementById("alerts");
-      if(!data){root.innerHTML='<div class="empty error">No se ha podido cargar el fichero de avisos AEMET.</div>';return;}
+      if(!data){
+        root.innerHTML='<div class="empty error">No se ha podido cargar el fichero de avisos AEMET. Se volverá a intentar automáticamente.</div>';
+        return;
+      }
       if(data.status==="not_configured"){
-        root.innerHTML='<div class="empty">Los avisos oficiales están separados de los modelos, pero la consulta automática aún no está configurada en este repositorio. Se necesita el secreto <strong>AEMET_API_KEY</strong> para consultar AEMET OpenData.</div>';return;
+        root.innerHTML='<div class="empty">Los avisos oficiales están separados de los modelos, pero la consulta automática aún no está configurada en este repositorio. Se necesita el secreto <strong>AEMET_API_KEY</strong> para consultar AEMET OpenData.</div>';
+        return;
       }
       if(data.status!=="ok"){
-        root.innerHTML='<div class="empty error">No se ha podido consultar AEMET: '+escapeHtml(data.message||"error no especificado")+'. No se muestran avisos inferidos de los modelos.</div>';return;
+        root.innerHTML='<div class="empty error">No se ha podido consultar AEMET: '+escapeHtml(data.message||"error no especificado")+'. No se muestran avisos inferidos de los modelos.</div>';
+        return;
       }
-      const alerts=data.alerts||[];
-      if(!alerts.length){
-        root.innerHTML='<div class="empty" style="border-color:#17634e;color:#a7f3d0">🟢 Sin avisos oficiales activos de nivel amarillo, naranja o rojo para la Comunidad de Madrid.</div>';return;
-      }
+
+      const now=new Date();
+      const received=Array.isArray(data.alerts)?data.alerts:[];
+      const visible=received.map(alert=>{
+        const onset=parseAlertDate(alert.onset||alert.effective);
+        const expires=parseAlertDate(alert.expires);
+        if(expires&&expires<=now)return null;
+        return {alert,upcoming:!!(onset&&onset>now)};
+      }).filter(Boolean);
       const order={Extreme:3,Severe:2,Moderate:1};
-      alerts.sort((a,b)=>(order[b.severity]||0)-(order[a.severity]||0));
-      root.innerHTML=alerts.map(a=>{
+      visible.sort((a,b)=>
+        (Number(b.upcoming)-Number(a.upcoming))||
+        ((order[b.alert.severity]||0)-(order[a.alert.severity]||0))||
+        ((parseAlertDate(a.alert.onset||a.alert.effective)?.getTime()||0)-
+         (parseAlertDate(b.alert.onset||b.alert.effective)?.getTime()||0))
+      );
+
+      const generated=formatAlertDate(data.generated_at);
+      const activeCount=visible.filter(item=>!item.upcoming).length;
+      const upcomingCount=visible.length-activeCount;
+      const statusLine='<div class="alerts-updated">Última consulta AEMET: '+escapeHtml(generated)+
+        ' · '+activeCount+' activos'+(upcomingCount?' · '+upcomingCount+' próximos':'')+'</div>';
+
+      if(!visible.length){
+        root.innerHTML=statusLine+'<div class="empty" style="border-color:#17634e;color:#a7f3d0">🟢 Sin avisos oficiales activos ni próximos de nivel amarillo, naranja o rojo para la Comunidad de Madrid. Los avisos caducados se ocultan automáticamente.</div>';
+        return;
+      }
+
+      const cards=visible.map(({alert:a,upcoming})=>{
         const cls=a.severity==="Extreme"?"red":a.severity==="Severe"?"orange":"yellow";
         const level=a.severity==="Extreme"?"Rojo":a.severity==="Severe"?"Naranja":"Amarillo";
-        return '<article class="alert-card '+cls+'"><div class="alert-top"><div class="alert-title">'+escapeHtml(a.event||"Aviso meteorológico")+'</div><span class="alert-level">'+level+'</span></div>'+
+        const state=upcoming?"PRÓXIMO":"ACTIVO";
+        const title=a.headline||a.event||"Aviso meteorológico";
+        const onset=formatAlertDate(a.onset||a.effective);
+        const expires=formatAlertDate(a.expires);
+        return '<article class="alert-card '+cls+(upcoming?' upcoming':'')+'">'+
+          '<div class="alert-top"><div class="alert-title">'+escapeHtml(title)+'</div>'+
+          '<div class="alert-badges"><span class="alert-state">'+state+'</span><span class="alert-level">'+level+'</span></div></div>'+
           '<div class="alert-area">'+escapeHtml(a.area||"Comunidad de Madrid")+'</div>'+
-          '<div class="alert-desc">'+escapeHtml(a.description||a.headline||"")+
+          '<div class="alert-desc">'+escapeHtml(a.description||"Sin descripción adicional.")+
           (a.instruction?"\n\n"+escapeHtml(a.instruction):"")+'</div>'+
-          '<div class="alert-meta">Vigencia: '+escapeHtml(a.onset||a.effective||"—")+' · '+escapeHtml(a.expires||"sin hora de fin indicada")+'</div></article>';
+          '<div class="alert-meta">Inicio: '+escapeHtml(onset)+' · Fin: '+escapeHtml(expires)+'</div></article>';
       }).join("");
+      root.innerHTML=statusLine+cards;
+    }
+    async function loadAlerts(){
+      try{
+        const response=await fetch(ALERTS_URL+"?v="+Date.now(),{cache:"no-store"});
+        if(!response.ok)throw new Error("HTTP "+response.status);
+        renderAlerts(await response.json());
+      }catch(error){
+        console.error("Error actualizando avisos AEMET:",error);
+        renderAlerts(null);
+      }
     }
     async function load(){
       try{
-        const [forecastResponse,boundaryResponse,alertsResponse]=await Promise.all([
+        const [forecastResponse,boundaryResponse]=await Promise.all([
           fetch(DATA_URL+"?v="+Date.now(),{cache:"no-store"}),
-          fetch(BOUNDARY_URL+"?v=1",{cache:"force-cache"}),
-          fetch(ALERTS_URL+"?v="+Date.now(),{cache:"no-store"}).catch(()=>null)
+          fetch(BOUNDARY_URL+"?v=1",{cache:"force-cache"})
         ]);
         if(!forecastResponse.ok)throw new Error("No se pudo leer data/mapas_cam.json ("+forecastResponse.status+")");
         if(!boundaryResponse.ok)throw new Error("No se pudo leer el límite oficial ("+boundaryResponse.status+")");
         data=await forecastResponse.json();
         const geojson=await boundaryResponse.json();
-        const alerts=alertsResponse?.ok?await alertsResponse.json():null;
         locations=Object.values(data.locations||{});
         if(!locations.length)throw new Error("El archivo de previsiones no contiene localidades.");
         document.getElementById("updated").textContent="Datos actualizados: "+new Date(data.generated_at).toLocaleString("es-ES");
         initMap(geojson);
         updateControls();
-        renderAlerts(alerts);
+        loadAlerts();
       }catch(error){
         console.error(error);
         document.getElementById("updated").textContent="Error al cargar los datos";
@@ -439,6 +499,9 @@
       if(button.disabled)return;currentHorizon=Number(button.dataset.horizon);updateControls();
     }));
     load();
+    // Los avisos tienen su propio refresco: no dependen de que se recargue el mapa.
+    loadAlerts();
+    setInterval(loadAlerts,5*60*1000);
   </script>
 </body>
 </html>
