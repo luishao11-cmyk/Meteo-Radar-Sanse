@@ -142,6 +142,8 @@ def get_arpege_snow_forecast() -> dict:
             response = requests.get(API_URL, params=params, timeout=60)
             response.raise_for_status()
             payload = response.json()
+            if not isinstance(payload, dict):
+                raise ValueError("ARPEGE devuelve una respuesta JSON inválida.")
             hourly = payload.get("hourly") or {}
             times = hourly.get("time")
             snowfall = hourly.get("snowfall")
