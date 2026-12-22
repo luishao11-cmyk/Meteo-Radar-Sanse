@@ -276,6 +276,7 @@
         metric("Temperatura máx.",fmt(summary.tmax,1," °C"))+
         metric("Temperatura mín.",fmt(summary.tmin,1," °C"))+
         metric("Sensación media",fmt(summary.feels,1," °C"))+
+        metric("Altitud",fmt(summary.location.elevation,0," m"))+
         metric("Precipitación total",fmt(summary.precipitation,1," mm"))+
         metric(snowLabel,fmt(summary.snowfall,1," cm"))+
         metric("Viento medio",fmt(summary.wind,0," km/h"))+
