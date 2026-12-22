@@ -49,7 +49,7 @@ SNOW_DAILY = ["snowfall_sum"]
 MODELS = {
     "ecmwf": {"id": "ecmwf_ifs025", "api": API_STANDARD, "days": 4},
     "gfs": {"id": "gfs_seamless", "api": API_STANDARD, "days": 4},
-    "arome": {"id": "meteofrance_arome_france_hd", "api": API_METEOFRANCE, "days": 2},
+    "arome": {"id": "meteofrance_arome_france_hd", "api": API_METEOFRANCE, "hours": 48},
 }
 
 SESSION = requests.Session()
@@ -92,11 +92,14 @@ def request_model(location: dict, model_key: str) -> dict:
         "wind_speed_unit": "kmh",
         "temperature_unit": "celsius",
         "precipitation_unit": "mm",
-        "forecast_days": meta["days"],
         "models": meta["id"],
         "hourly": ",".join(HOURLY),
         "daily": ",".join(DAILY),
     }
+    if "hours" in meta:
+        common["forecast_hours"] = meta["hours"]
+    else:
+        common["forecast_days"] = meta["days"]
     payload = fetch_json(meta["api"], common)
     return {
         "status": "ok",
