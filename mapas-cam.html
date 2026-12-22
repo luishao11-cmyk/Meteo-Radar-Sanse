@@ -75,7 +75,7 @@
     .empty{border:1px dashed #31516e;background:rgba(8,17,31,.35);border-radius:12px;padding:15px;color:var(--muted);font-size:11px;line-height:1.6}
     .error{color:#fecdd3;border-color:#7f1d1d;background:rgba(127,29,29,.13)}
     footer{margin-top:22px;color:#71869d;font-size:10px;text-align:center;line-height:1.7}
-     .wx-marker{display:flex;align-items:center;gap:4px;min-width:66px;padding:4px 6px;border:1px solid rgba(125,170,205,.65);border-radius:11px;background:rgba(8,17,31,.95);box-shadow:0 4px 14px rgba(0,0,0,.4);color:#e8f1fb;white-space:nowrap}
+      .wx-marker{display:flex;align-items:center;gap:3px;min-width:58px;padding:4px 5px;border:1px solid rgba(125,170,205,.65);border-radius:11px;background:rgba(8,17,31,.95);box-shadow:0 4px 14px rgba(0,0,0,.4);color:#e8f1fb;white-space:nowrap}
     .wx-marker .icon{font-size:17px;line-height:1}
     .wx-marker .temps{display:flex;flex-direction:column;line-height:1.1}
     .wx-marker .max{font-size:11px;font-weight:850}
@@ -179,7 +179,7 @@
     const ALERTS_URL = "./data/avisos_aemet_cam.json";
     const MODEL_LABELS = { ecmwf:"ECMWF · Europeo", gfs:"GFS", arome:"AROME*" };
     const MODEL_COLORS = { ecmwf:"#60a5fa", gfs:"#34d399", arome:"#a78bfa" };
-    const LABEL_OFFSETS = { sanse:[-52,-34], hortaleza:[55,-5], alcala:[62,34], valdemoro:[-36,34] };
+    const LABEL_OFFSETS = { sanse:[-48,-38], hortaleza:[50,-12], alcala:[54,32], valdemoro:[-42,36], collado_villalba:[-44,-10], cercedilla:[44,22], aranjuez:[34,18] };
     const WEATHER = {
       0:["☀️","Despejado"],1:["🌤️","Mayormente despejado"],2:["⛅","Parcialmente nuboso"],3:["☁️","Cubierto"],
       45:["🌫️","Niebla"],48:["🌫️","Niebla engelante"],51:["🌦️","Llovizna débil"],53:["🌦️","Llovizna"],55:["🌧️","Llovizna intensa"],
@@ -302,7 +302,7 @@
     }
     function markerIcon(summary){
       const html='<div class="wx-marker"><span class="icon">'+summary.icon+'</span><span class="temps"><span class="max">'+fmt(summary.tmax,0,"°")+'</span><span class="min">'+fmt(summary.tmin,0,"°")+'</span></span></div>';
-      return L.divIcon({className:"",html,iconSize:[82,42],iconAnchor:[41,21]});
+      return L.divIcon({className:"",html,iconSize:[68,38],iconAnchor:[34,19]});
     }
     function renderTable(){
       const rows=[];
@@ -334,9 +334,13 @@
         const offset=LABEL_OFFSETS[location.id];
         let labelPosition=truePosition;
         if(offset){
-          const scale=map.getSize().x<500?1.55:1;
-          const point=map.latLngToLayerPoint(truePosition).add(L.point(offset[0]*scale,offset[1]*scale));
-          labelPosition=map.layerPointToLatLng(point);
+          const mobile=map.getSize().x<500;
+          const scale=mobile?1.35:1;
+          const point=map.latLngToContainerPoint(truePosition).add(L.point(offset[0]*scale,offset[1]*scale));
+          const size=map.getSize(),halfWidth=mobile?36:38;
+          point.x=Math.max(halfWidth+5,Math.min(size.x-halfWidth-5,point.x));
+          point.y=Math.max(22,Math.min(size.y-22,point.y));
+          labelPosition=map.containerPointToLatLng(point);
           L.polyline([truePosition,labelPosition],{color:MODEL_COLORS[currentModel],weight:1.2,opacity:.8,dashArray:"3 4",interactive:false}).addTo(markersLayer);
           L.circleMarker(truePosition,{radius:3,color:MODEL_COLORS[currentModel],weight:1.5,fillColor:"#08111f",fillOpacity:1,interactive:false}).addTo(markersLayer);
         }
