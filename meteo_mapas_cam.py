@@ -146,7 +146,8 @@ def request_arpege_snow(location: dict) -> dict:
 
 
 def keep_previous(previous: dict, key: str, error: str) -> dict:
-    if previous.get("status") in ("ok", "stale") and previous.get("hourly", {}).get("time"):
+    previous_hourly = previous.get("hourly") or {}
+    if previous.get("status") in ("ok", "stale") and previous_hourly.get("time"):
         return {
             **previous,
             "status": "stale",
