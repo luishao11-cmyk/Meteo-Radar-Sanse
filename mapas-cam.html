@@ -346,7 +346,7 @@
       renderMarkers();renderTable();
     }
     function initMap(geojson){
-      map=L.map("map",{zoomControl:true,scrollWheelZoom:true,preferCanvas:false});
+      map=L.map("map",{zoomControl:true,scrollWheelZoom:true,preferCanvas:false}).setView([40.5,-3.7],8);
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
         maxZoom:18,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       }).addTo(map);
