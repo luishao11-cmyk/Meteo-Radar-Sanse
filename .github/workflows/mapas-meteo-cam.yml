@@ -35,11 +35,6 @@ jobs:
           python-version: "3.12"
 
       - name: Instalar requests
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Instalar requests
         run: python -m pip install requests
 
       - name: Generar previsiones de los nueve puntos y cuatro fuentes
