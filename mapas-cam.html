@@ -350,7 +350,11 @@
           L.circleMarker(truePosition,{radius:3,color:MODEL_COLORS[currentModel],weight:1.5,fillColor:"#08111f",fillOpacity:1,interactive:false}).addTo(markersLayer);
         }
         const marker=L.marker(labelPosition,{icon:markerIcon(s),title:location.name});
-        marker.bindPopup(popupHtml(s),{maxWidth:310});
+        // La ficha se abre centrada en el área visible del mapa y no se auto-cierra al desplazarlo.
+        marker.bindPopup(popupHtml(s),{maxWidth:310,maxHeight:Math.max(180,Math.floor(map.getSize().y*0.68)),autoPan:false,keepInView:false});
+        marker.on("click",()=>{
+          map.panTo(labelPosition,{animate:false});
+        });
         marker.addTo(markersLayer);shown++;
       }
       document.getElementById("mapStatus").textContent=shown+" / 9 localidades · "+MODEL_LABELS[currentModel]+" · "+currentHorizon+" h";
@@ -376,8 +380,14 @@
       const ring=boundaryGeometry.coordinates[0].map(([lng,lat])=>[lat,lng]);
       boundaryLayer.bringToFront();
       map.fitBounds(boundaryLayer.getBounds(),{padding:[24,24]});
-      map.setMaxBounds(boundaryLayer.getBounds().pad(0.12));
-      map.setMinZoom(map.getZoom()-1);
+      // Permitir desplazamiento manual alrededor de toda la CAM sin dejar al usuario atrapado
+      // en los límites estrechos del polígono.
+      map.setMaxBounds(boundaryLayer.getBounds().pad(0.75));
+      map.setMinZoom(Math.max(5,map.getZoom()-2));
+      map.dragging.enable();
+      map.touchZoom.enable();
+      map.doubleClickZoom.enable();
+      map.scrollWheelZoom.enable();
       // El auto-pan de Leaflet al abrir una ficha no debe reconstruir los marcadores.
       // Así el popup permanece abierto; solo recalculamos etiquetas al cambiar el zoom.
       map.on("zoomend",renderMarkers);
