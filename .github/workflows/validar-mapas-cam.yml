@@ -9,6 +9,7 @@ on:
       - "scripts/validar_mapas_cam.py"
       - "scripts/inspeccionar_wfs_cam.py"
       - "scripts/extraer_geometria_cam.py"
+      - "scripts/construir_limite_cam.py"
       - ".github/workflows/validar-mapas-cam.yml"
 
 permissions:
@@ -34,7 +35,7 @@ jobs:
           python-version: "3.12"
 
       - name: Instalar requests
-        run: python -m pip install requests
+        run: python -m pip install requests shapely
 
       - name: Consultar AROME HD y ARPEGE Europe en las nueve ubicaciones
         run: python scripts/validar_mapas_cam.py
@@ -44,6 +45,9 @@ jobs:
 
       - name: Descargar geometrías administrativas oficiales IDEM
         run: python scripts/extraer_geometria_cam.py
+
+      - name: Construir y validar contorno oficial continuo de Madrid
+        run: python scripts/construir_limite_cam.py
 
       - name: Publicar informe de validación
         if: always()
