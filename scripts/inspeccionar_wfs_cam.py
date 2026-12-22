@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Inspecciona el WFS oficial de Unidades Administrativas de la Comunidad de Madrid."""
+"""Inspecciona el WFS oficial de Unidades Administrativas de la Comunidad de Madrid."""\n# La geometría final se descargará solo tras verificar capas y campos del servicio.
 import json
 import xml.etree.ElementTree as ET
 from pathlib import Path
