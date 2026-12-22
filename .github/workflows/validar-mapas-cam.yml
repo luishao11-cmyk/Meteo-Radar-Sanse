@@ -8,6 +8,7 @@ on:
     paths:
       - "scripts/validar_mapas_cam.py"
       - "scripts/inspeccionar_wfs_cam.py"
+      - "scripts/extraer_geometria_cam.py"
       - ".github/workflows/validar-mapas-cam.yml"
 
 permissions:
@@ -41,6 +42,9 @@ jobs:
       - name: Inspeccionar servicio WFS oficial de límites administrativos
         run: python scripts/inspeccionar_wfs_cam.py
 
+      - name: Descargar geometrías administrativas oficiales IDEM
+        run: python scripts/extraer_geometria_cam.py
+
       - name: Publicar informe de validación
         if: always()
         uses: actions/upload-artifact@v4
@@ -49,5 +53,6 @@ jobs:
           path: |
             data/mapas_cam_validacion.json
             data/wfs_cam_inspeccion/
+            data/wfs_cam_geometrias/
           if-no-files-found: warn
           retention-days: 14
