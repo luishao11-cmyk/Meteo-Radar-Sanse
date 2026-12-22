@@ -5,6 +5,15 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "23 */3 * * *"
+  push:
+    branches:
+      - radar-arpege-nieve-fase1
+    paths:
+      - "meteo_radar.py"
+      - "index.html"
+      - "scripts/test_radar_snow.js"
+      - "tests/test_radar_arpege.py"
+      - ".github/workflows/radar.yml"
 
 permissions:
   contents: write
