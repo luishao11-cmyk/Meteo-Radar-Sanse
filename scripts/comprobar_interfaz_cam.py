@@ -9,7 +9,7 @@ from pathlib import Path
 
 def check_inline_scripts(path: Path):
     html = path.read_text(encoding="utf-8")
-    blocks = re.findall(r"<script\\b[^>]*>([\\s\\S]*?)</script\\s*>", html, flags=re.IGNORECASE)
+    blocks = re.findall(r"<script\b[^>]*>([\s\S]*?)</script\s*>", html, flags=re.IGNORECASE)
     checked = 0
     for index, source in enumerate(blocks, 1):
         if not source.strip():
