@@ -326,11 +326,12 @@
       if(currentModel==="arome"&&currentHorizon===72)document.getElementById("mapStatus").textContent="AROME HD: horizonte de 72 h no disponible";
     }
     function updateControls(){
+      if(currentModel==="arome"&&currentHorizon===72)currentHorizon=48;
       document.querySelectorAll("[data-model]").forEach(b=>b.classList.toggle("active",b.dataset.model===currentModel));
       document.querySelectorAll("[data-horizon]").forEach(b=>b.classList.toggle("active",Number(b.dataset.horizon)===currentHorizon));
       const arome72=document.querySelector('[data-horizon="72"]');
       arome72.disabled=currentModel==="arome";
-      if(currentModel==="arome"&&currentHorizon===72)currentHorizon=48;
+      arome72.textContent=currentModel==="arome"?"72 h · N/A":"72 h";
       renderMarkers();renderTable();
     }
     function initMap(geojson){
