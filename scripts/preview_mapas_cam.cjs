@@ -16,6 +16,7 @@ const path = require("node:path");
   try {
     await page.goto("http://127.0.0.1:8765/mapas-cam.html", { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(10000);
+    await page.waitForSelector("#alerts .alert-card, #alerts .empty", { timeout: 10000 });
     const desktop = await page.evaluate(() => ({
       title: document.title,
       mapStatus: document.querySelector("#mapStatus")?.textContent,
@@ -24,8 +25,35 @@ const path = require("node:path");
       boundary: document.querySelectorAll(".leaflet-overlay-pane path").length,
       updated: document.querySelector("#updated")?.textContent,
       leafletAvailable: typeof window.L !== "undefined",
-      mapElement: !!document.querySelector("#map")
+      mapElement: !!document.querySelector("#map"),
+      alertCards: document.querySelectorAll("#alerts .alert-card").length,
+      alertText: document.querySelector("#alerts")?.innerText || ""
     }));
+
+    // Pruebas de regresión: caducados fuera, próximos diferenciados y errores sin falso "sin avisos".
+    const alertChecks = await page.evaluate(() => {
+      const now = Date.now();
+      const iso = offset => new Date(now + offset).toISOString();
+      renderAlerts({ status: "ok", generated_at: iso(0), alerts: [{
+        headline: "Aviso caducado de prueba", event: "Prueba", area: "Zona de prueba",
+        severity: "Moderate", onset: iso(-7200000), expires: iso(-60000)
+      }] });
+      const expiredHidden = !document.querySelector("#alerts .alert-card") &&
+        document.querySelector("#alerts").innerText.includes("Sin avisos oficiales activos");
+      renderAlerts({ status: "ok", generated_at: iso(0), alerts: [{
+        headline: "Aviso próximo de prueba", event: "Prueba", area: "Zona de prueba",
+        severity: "Moderate", onset: iso(3600000), expires: iso(7200000)
+      }] });
+      const upcomingMarked = document.querySelector("#alerts .alert-state")?.textContent === "PRÓXIMO";
+      renderAlerts({ status: "error", message: "Fallo de prueba" });
+      const errorNotReportedAsClear = document.querySelector("#alerts").innerText.includes("No se ha podido consultar AEMET") &&
+        !document.querySelector("#alerts").innerText.includes("Sin avisos oficiales");
+      return { expiredHidden, upcomingMarked, errorNotReportedAsClear };
+    });
+    // Restaurar los avisos reales antes de capturar la interfaz.
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(10000);
+    await page.waitForSelector("#alerts .alert-card, #alerts .empty", { timeout: 10000 });
     await page.screenshot({ path: path.join(out, "diagnostico-escritorio.png"), fullPage: true });
 
     await page.locator('[data-horizon="48"]').click();
@@ -59,13 +87,16 @@ const path = require("node:path");
     await page.waitForTimeout(10000);
     await page.screenshot({ path: path.join(out, "mapas-cam-movil.png"), fullPage: true });
 
-    const report = { desktop, horizon48, horizon72, arome, popup, pageErrors: errors, failedRequests };
+    const report = { desktop, alertChecks, horizon48, horizon72, arome, popup, pageErrors: errors, failedRequests };
     fs.writeFileSync(path.join(out, "resultado-preview.json"), JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report, null, 2));
     if (desktop.markers !== 9 || desktop.rows !== 9 || !horizon48?.includes("48 h") ||
         !horizon72?.includes("72 h") || arome.activeModel !== "arome" || arome.selectedHorizon !== "48" ||
         !arome.horizon72Disabled || !arome.snowNoteVisible || !popup.includes("ARPEGE Europe") ||
-        !popup.includes("Temperatura máx.") || errors.length) process.exitCode = 1;
+        !popup.includes("Temperatura máx.") || desktop.alertCards < 1 ||
+        !desktop.alertText.includes("ACTIVO") || !desktop.alertText.includes("AMARILLO") ||
+        !alertChecks.expiredHidden || !alertChecks.upcomingMarked ||
+        !alertChecks.errorNotReportedAsClear || errors.length) process.exitCode = 1;
   } finally {
     await browser.close();
   }
