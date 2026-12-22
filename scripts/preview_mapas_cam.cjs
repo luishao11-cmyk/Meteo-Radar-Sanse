@@ -89,16 +89,21 @@ const path = require("node:path");
           popupRect.top>=mapRect.top && popupRect.bottom<=mapRect.bottom;
       });
       await page.locator(".leaflet-popup-close-button").click();
-      const dragCheck = await page.evaluate(async () => {
-        const before=map.getCenter();
-        const center=map.getSize().divideBy(2);
+      const beforeDrag = await page.evaluate(() => {
         map.dragging.enable();
-        const start=map.containerPointToLatLng(center);
-        const end=map.containerPointToLatLng(center.add([100,70]));
-        map.panBy([-100,-70],{animate:false});
+        const p=map.getCenter();
+        return {lat:p.lat,lng:p.lng};
+      });
+      const mapBox = await page.locator("#map").boundingBox();
+      await page.mouse.move(mapBox.x+mapBox.width/2,mapBox.y+mapBox.height/2);
+      await page.mouse.down();
+      await page.mouse.move(mapBox.x+mapBox.width/2+110,mapBox.y+mapBox.height/2+65,{steps:8});
+      await page.mouse.up();
+      await page.waitForTimeout(300);
+      const dragCheck = await page.evaluate(before => {
         const after=map.getCenter();
         return Math.abs(before.lat-after.lat)>0.001 || Math.abs(before.lng-after.lng)>0.001;
-      });
+      },beforeDrag);
       await page.screenshot({ path: path.join(out, "mapas-cam-arome.png"), fullPage: true });
     }
 
