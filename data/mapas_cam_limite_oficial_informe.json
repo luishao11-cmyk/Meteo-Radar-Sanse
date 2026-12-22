@@ -1,0 +1,232 @@
+{
+  "status": "ok",
+  "source_feature_count": 194,
+  "source_description_counts": {
+    "termino_municipal": 179,
+    "enclave": 13,
+    "jurisdiccion_compartida": 2
+  },
+  "repaired_invalid_geometries": [
+    {
+      "id": "IDEM_CM_UNID_ADMIN.52",
+      "name": "Aranjuez",
+      "description": "Término Municipal",
+      "reason": "Ring Self-intersection[-3.5786 40.1301]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.53",
+      "name": "Torres de la Alameda",
+      "description": "Término Municipal",
+      "reason": "Self-intersection[-3.33171818181818 40.4234636363636]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.55",
+      "name": "Torremocha de Jarama",
+      "description": "Término Municipal",
+      "reason": "Ring Self-intersection[-3.5291 40.8693]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.21",
+      "name": "Las Rozas de Madrid",
+      "description": "Término Municipal",
+      "reason": "Ring Self-intersection[-3.9161 40.5012]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.22",
+      "name": "Robregordo",
+      "description": "Término Municipal",
+      "reason": "Self-intersection[-3.5917 41.1351]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.33",
+      "name": "Alcorcón",
+      "description": "Término Municipal",
+      "reason": "Self-intersection[-3.8309 40.3911]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.35",
+      "name": "Alcobendas",
+      "description": "Término Municipal",
+      "reason": "Self-intersection[-3.68945 40.5703]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.37",
+      "name": "Alcalá de Henares",
+      "description": "Término Municipal",
+      "reason": "Ring Self-intersection[-3.372 40.4552]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.38",
+      "name": "Titulcia",
+      "description": "Término Municipal",
+      "reason": "Self-intersection[-3.5786 40.1301]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.45",
+      "name": "Somosierra",
+      "description": "Término Municipal",
+      "reason": "Self-intersection[-3.5918 41.1351]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.48",
+      "name": "Arroyomolinos",
+      "description": "Término Municipal",
+      "reason": "Self-intersection[-3.9207 40.3029]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.62",
+      "name": "Aldea del Fresno",
+      "description": "Término Municipal",
+      "reason": "Ring Self-intersection[-4.1701 40.3178]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.65",
+      "name": "El Berrueco",
+      "description": "Término Municipal",
+      "reason": "Ring Self-intersection[-3.5291 40.8693]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.68",
+      "name": "Valdemorillo",
+      "description": "Término Municipal",
+      "reason": "Self-intersection[-4.0958 40.4669]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.111",
+      "name": "Colmenarejo",
+      "description": "Término Municipal",
+      "reason": "Self-intersection[-3.9855 40.5199]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.139",
+      "name": "Colmenar Viejo",
+      "description": "Término Municipal",
+      "reason": "Self-intersection[-3.6967 40.728]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.143",
+      "name": "Fuenlabrada",
+      "description": "Término Municipal",
+      "reason": "Ring Self-intersection[-3.8439 40.3242]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.150",
+      "name": "Guadalix de la Sierra",
+      "description": "Término Municipal",
+      "reason": "Self-intersection[-3.6967 40.7281]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.155",
+      "name": "Garganta de los Montes",
+      "description": "Término Municipal",
+      "reason": "Self-intersection[-3.65701666666667 40.9762833333333]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.165",
+      "name": "Horcajo de la Sierra-Aoslos",
+      "description": "Término Municipal",
+      "reason": "Ring Self-intersection[-3.5875 41.0436]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.166",
+      "name": "Navalagamella",
+      "description": "Término Municipal",
+      "reason": "Self-intersection[-4.0958 40.4669]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.174",
+      "name": "Majadahonda",
+      "description": "Término Municipal",
+      "reason": "Self-intersection[-3.9161 40.5013]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.178",
+      "name": "Navacerrada",
+      "description": "Término Municipal",
+      "reason": "Ring Self-intersection[-4.0312 40.7353]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.122",
+      "name": "Cercedilla",
+      "description": "Término Municipal",
+      "reason": "Ring Self-intersection[-4.0312 40.7353]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.129",
+      "name": "Villamanta",
+      "description": "Término Municipal",
+      "reason": "Self-intersection[-4.1701 40.3178]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.102",
+      "name": "Villalbilla",
+      "description": "Término Municipal",
+      "reason": "Ring Self-intersection[-3.372 40.4552]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.181",
+      "name": "Móstoles",
+      "description": "Término Municipal",
+      "reason": "Ring Self-intersection[-3.9207 40.3029]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.197",
+      "name": "Galapagar",
+      "description": "Término Municipal",
+      "reason": "Ring Self-intersection[-3.9856 40.5199]"
+    },
+    {
+      "id": "IDEM_CM_UNID_ADMIN.200",
+      "name": "Madrid",
+      "description": "Término Municipal",
+      "reason": "Self-intersection[-3.68945 40.5703]"
+    }
+  ],
+  "dissolved_components_before_exclusion": [
+    {
+      "area_degrees2": 0.851673884999999,
+      "bounds": [
+        -4.5791,
+        39.8847,
+        -3.053,
+        41.1658
+      ]
+    },
+    {
+      "area_degrees2": 0.00144282499999997,
+      "bounds": [
+        -4.3241,
+        40.6477,
+        -4.2539,
+        40.6812
+      ]
+    }
+  ],
+  "excluded_component": {
+    "name": "Santa María de la Alameda - La Cepeda",
+    "area_degrees2": 0.00144282499999997,
+    "bounds": [
+      -4.3241,
+      40.6477,
+      -4.2539,
+      40.6812
+    ],
+    "reason": "Enclave separado fuera del territorio continuo de la Comunidad de Madrid."
+  },
+  "final_geometry": {
+    "type": "Polygon",
+    "valid": true,
+    "bounds": [
+      -4.5791,
+      39.8847,
+      -3.053,
+      41.1658
+    ],
+    "area_degrees2": 0.851673884999999,
+    "perimeter_degrees": 7.903558999150887,
+    "vertices": 17660,
+    "holes": 1
+  },
+  "output": "data/mapas_cam_limite_oficial.geojson",
+  "license": "CC BY 4.0 Comunidad de Madrid"
+}
