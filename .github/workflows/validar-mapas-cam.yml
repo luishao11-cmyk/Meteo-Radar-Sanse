@@ -46,6 +46,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: validacion-fuentes-mapas-meteo-cam
-          path: |\n            data/mapas_cam_validacion.json\n            data/wfs_cam_inspeccion/
+          path: |
+            data/mapas_cam_validacion.json
+            data/wfs_cam_inspeccion/
           if-no-files-found: warn
           retention-days: 14
