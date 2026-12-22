@@ -33,6 +33,16 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validar separación AROME HD / ARPEGE Europe
+        run: |
+          python -m unittest discover -s tests -p "test_radar_arpege.py" -v
+          node scripts/test_radar_snow.js
+
       - name: Generar datos meteorológicos
         run: python meteo_radar.py
 
