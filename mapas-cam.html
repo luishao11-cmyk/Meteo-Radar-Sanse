@@ -227,26 +227,36 @@
       if(valid(temp)&&temp<=0)return ["🥶","Temperatura bajo cero"];
       return ["🌡️","Sin código meteorológico disponible"];
     }
+    function forecastStartIndex(times){
+      const localNow=new Intl.DateTimeFormat("sv-SE",{
+        timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit",
+        hour:"2-digit",minute:"2-digit",hourCycle:"h23"
+      }).format(new Date()).replace(" ","T");
+      const index=times.findIndex(value=>value>=localNow);
+      return index>=0?index:Math.max(0,times.length-1);
+    }
     function summarize(location,model,hours){
       const block=location.models?.[model];
       if(!block||!["ok","stale"].includes(block.status)||!block.hourly?.time?.length)return null;
       if(model==="arome"&&hours>48)return null;
       const h=block.hourly, snowBlock=model==="arome"?location.arome_snow:block;
-      const slice=(key)=>Array.isArray(h[key])?h[key].slice(0,hours):[];
+      const startIndex=forecastStartIndex(h.time);
+      const endIndex=startIndex+hours;
+      const slice=(key)=>Array.isArray(h[key])?h[key].slice(startIndex,endIndex):[];
       const temp=slice("temperature_2m");
       const wind=slice("wind_speed_10m");
       const gust=slice("wind_gusts_10m");
       const direction=slice("wind_direction_10m");
       let peakIndex=0,peakWind=-Infinity;
       wind.forEach((v,i)=>{if(valid(v)&&Number(v)>peakWind){peakWind=Number(v);peakIndex=i;}});
-      const snowValues=Array.isArray(snowBlock?.hourly?.snowfall)?snowBlock.hourly.snowfall.slice(0,hours):[];
+      const snowValues=Array.isArray(snowBlock?.hourly?.snowfall)?snowBlock.hourly.snowfall.slice(startIndex,endIndex):[];
       const precip=total(slice("precipitation"));
       const snow=total(snowValues);
       const codes=slice("weather_code");
       const condition=weatherFor(block,snowBlock,hours);
       return {
         location,model,hours,status:block.status,
-        firstTime:h.time[0]||null,lastTime:h.time[Math.min(hours,h.time.length)-1]||null,
+        firstTime:h.time[startIndex]||null,lastTime:h.time[Math.min(endIndex,h.time.length)-1]||null,
         tmax:maximum(temp),tmin:minimum(temp),
         feels:average(slice("apparent_temperature")),
         precipitation:precip,snowfall:snow,
@@ -257,7 +267,7 @@
         cloud:average(slice("cloud_cover")),
         weatherCode:codes.find(valid)??null,
         icon:condition[0],condition:condition[1],
-        dataHours:Math.min(hours,h.time.length)
+        dataHours:Math.min(hours,h.time.length-startIndex)
       };
     }
     function directionText(degrees){
