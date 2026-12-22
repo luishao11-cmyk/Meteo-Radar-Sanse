@@ -117,6 +117,73 @@ def get_model_forecast(model_name: str) -> dict:
     }
 
 
+def get_arpege_snow_forecast() -> dict:
+    """Obtiene exclusivamente la nieve horaria de ARPEGE Europe."""
+    params = {
+        "latitude": LOCATION["latitude"],
+        "longitude": LOCATION["longitude"],
+        "elevation": LOCATION["elevation"],
+        "timezone": LOCATION["timezone"],
+        "forecast_days": 4,
+        "hourly": "snowfall",
+        "models": "meteofrance_arpege_europe",
+        "temperature_unit": "celsius",
+        "precipitation_unit": "mm",
+    }
+
+    last_error = None
+    for attempt in range(1, 4):
+        try:
+            response = requests.get(API_URL, params=params, timeout=60)
+            response.raise_for_status()
+            payload = response.json()
+            hourly = payload.get("hourly") or {}
+            times = hourly.get("time")
+            snowfall = hourly.get("snowfall")
+            if snowfall is None:
+                snowfall = hourly.get("snowfall_meteofrance_arpege_europe")
+
+            if (
+                not isinstance(times, list)
+                or not times
+                or not isinstance(snowfall, list)
+                or len(snowfall) != len(times)
+                or not any(value is not None for value in snowfall)
+            ):
+                raise ValueError("ARPEGE no devuelve una serie horaria de nieve válida.")
+
+            return {
+                "status": "ok",
+                "model": "meteofrance_arpege_europe",
+                "role": "snow_only_for_arome",
+                "retrieved_at": datetime.now(timezone.utc).isoformat(),
+                "latitude": payload.get("latitude"),
+                "longitude": payload.get("longitude"),
+                "elevation": payload.get("elevation"),
+                "hourly": {"time": times, "snowfall": snowfall},
+                "hourly_units": {
+                    "time": (payload.get("hourly_units") or {}).get("time"),
+                    "snowfall": (payload.get("hourly_units") or {}).get("snowfall"),
+                },
+            }
+
+        except (requests.RequestException, ValueError) as error:
+            last_error = str(error)
+            print(
+                f"  Intento {attempt}/3 fallido para ARPEGE Europe (nieve): "
+                f"{last_error}"
+            )
+            if attempt < 3:
+                time.sleep(5 * attempt)
+
+    return {
+        "status": "error",
+        "model": "meteofrance_arpege_europe",
+        "role": "snow_only_for_arome",
+        "error": last_error,
+    }
+
+
 # --------------------------------------------------
 # GENERACIÓN DEL ARCHIVO DE DATOS
 # --------------------------------------------------
@@ -147,6 +214,39 @@ def generate_radar_data() -> dict:
             print(f"  OK: {short_name.upper()} recibido correctamente.")
         else:
             print(f"  AVISO: no se han podido obtener datos de {short_name.upper()}.")
+
+    # ARPEGE Europe se consulta por separado y aporta exclusivamente nieve.
+    print("Consultando ARPEGE Europe (solo nieve para AROME*)...")
+    arpege_snow = get_arpege_snow_forecast()
+    if arpege_snow["status"] == "ok":
+        print("  OK: ARPEGE Europe (nieve) recibido correctamente.")
+    else:
+        print("  AVISO: no se han podido obtener datos nuevos de nieve de ARPEGE Europe.")
+
+    # Si falla ARPEGE, conserva su última serie válida; nunca sustituye por nieve AROME.
+    previous_snow = previous_data.get("snow_models", {}).get("arpege", {})
+    previous_snow_hourly = previous_snow.get("hourly")
+    if (
+        arpege_snow.get("status") == "error"
+        and previous_snow.get("status") in ("ok", "stale")
+        and isinstance(previous_snow_hourly, dict)
+        and isinstance(previous_snow_hourly.get("time"), list)
+        and previous_snow_hourly["time"]
+        and isinstance(previous_snow_hourly.get("snowfall"), list)
+        and len(previous_snow_hourly["time"]) == len(previous_snow_hourly["snowfall"])
+        and any(value is not None for value in previous_snow_hourly["snowfall"])
+    ):
+        arpege_snow = {
+            **previous_snow,
+            "status": "stale",
+            "error": arpege_snow.get("error"),
+            "last_successful_at": (
+                previous_snow.get("retrieved_at")
+                or previous_snow.get("last_successful_at")
+                or previous_data.get("generated_at")
+            ),
+        }
+        print("  Se conserva la última serie válida de nieve de ARPEGE Europe.")
 
     # Si falla un modelo, conserva su último pronóstico válido.
     previous_models = previous_data.get("models", {})
@@ -204,7 +304,10 @@ def generate_radar_data() -> dict:
         "location": LOCATION,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "models": forecasts,
+        "snow_models": {"arpege": arpege_snow},
         "summary": {
+            "snow_source_model": "meteofrance_arpege_europe",
+            "snow_source_status": arpege_snow.get("status", "error"),
             "models_requested": len(MODELS),
             "models_available": len(available_models),
             "available_models": available_models,
