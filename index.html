@@ -224,7 +224,7 @@
           <div class="model-stats"><div><div class="stat-label">Lluvia</div><div class="stat-value" data-field="rain">—</div></div><div><div class="stat-label">Prob. lluvia</div><div class="stat-value" data-field="prob">—</div></div><div><div class="stat-label">Viento</div><div class="stat-value" data-field="wind">—</div></div><div><div class="stat-label">Humedad</div><div class="stat-value" data-field="humidity">—</div></div></div>
         </article>
         <article class="card arome" id="arome">
-          <div class="model-head"><div class="model-name" style="color:var(--purple)">AROME</div><div class="model-tag">MÉTÉO-FRANCE HD</div></div>
+          <div class="model-head"><div class="model-name" style="color:var(--purple)">AROME*</div><div class="model-tag">MÉTÉO-FRANCE HD · NIEVE ARPEGE</div></div>
           <div class="model-temp" data-field="temp">—</div><div class="model-desc" data-field="description">Esperando datos</div>
           <div class="model-stats"><div><div class="stat-label">Lluvia</div><div class="stat-value" data-field="rain">—</div></div><div><div class="stat-label">Prob. lluvia</div><div class="stat-value" data-field="prob">—</div></div><div><div class="stat-label">Viento</div><div class="stat-value" data-field="wind">—</div></div><div><div class="stat-label">Humedad</div><div class="stat-value" data-field="humidity">—</div></div></div>
         </article>
@@ -272,6 +272,7 @@
     desde la próxima hora en punto. Si faltan datos o un
     modelo no cubre las 24 horas, aparecerá sin dato.
   </div>
+  <div class="legend-note">* El dato marcado corresponde únicamente a nieve: se utiliza ARPEGE Europe (Météo-France, resolución aproximada 11 km) porque AROME HD no proporciona ese dato. El resto de datos de AROME sigue siendo AROME HD.</div>
 </section>
 
     <section class="section">
@@ -335,6 +336,14 @@
     const get = (arr, i) => Array.isArray(arr) && i < arr.length ? arr[i] : null;
     const hourly = m => m && m.hourly && Array.isArray(m.hourly.time) ? m.hourly : null;
     const daily = m => m && m.daily && Array.isArray(m.daily.time) ? m.daily : null;
+    // La nieve de AROME* procede solo de ARPEGE Europe. Nunca se recupera snowfall de AROME HD.
+    function snowHourly(data, key) {
+      if (key === "arome") {
+        const arpege = data?.snow_models?.arpege;
+        return modelUsable(arpege) ? hourly(arpege) : null;
+      }
+      return hourly(data?.models?.[key]);
+    }
     const modelUsable = m => m && ["ok","stale"].includes(m.status);
     function firstModelWithData(data, type="hourly") {
       return Object.keys(MODEL_META).find(key => {
@@ -488,7 +497,7 @@
       Object.entries(MODEL_META).forEach(([key,modelMeta])=>{
         const model=data.models?.[key], h=hourly(model);
         if(!modelUsable(model) || !h) {
-          modelTotals.push({modelMeta,available:false});
+          modelTotals.push({modelMeta,displayTitle:key==="arome"?"AROME*":modelMeta.title,available:false});
           return;
         }
         const idx=new Map(h.time.map((t,i)=>[t,i]));
@@ -507,11 +516,13 @@
           yAxisID:"y1",barPercentage:.78,categoryPercentage:.9,maxBarThickness:14,minBarLength:2,borderRadius:2,order:2
         });
         const rainVals=values.map(i=>i>=0?get(h.precipitation,i):null);
-        const snowVals=values.map(i=>i>=0?get(h.snowfall,i):null);
+        const snowH=snowHourly(data,key);
+        const snowIdx=new Map((snowH?.time||[]).map((t,i)=>[t,i]));
+        const snowVals=times.map(t=>{const i=snowIdx.get(t);return i!==undefined?get(snowH?.snowfall,i):null;});
         const rainKnown=rainVals.some(valid), snowKnown=snowVals.some(valid);
         const rain=rainVals.filter(valid).reduce((s,v)=>s+Number(v),0);
         const snow=snowVals.filter(valid).reduce((s,v)=>s+Number(v),0);
-        modelTotals.push({modelMeta,available:values.some(i=>i>=0),hours:values.filter(i=>i>=0).length,rain:rainKnown?rain:null,snow:snowKnown?snow:null});
+        modelTotals.push({modelMeta,displayTitle:key==="arome"?"AROME*":modelMeta.title,available:values.some(i=>i>=0),hours:values.filter(i=>i>=0).length,rain:rainKnown?rain:null,snow:snowKnown?snow:null});
       });
       metaLine.textContent=times.length
         ? times.length+" horas disponibles en el conjunto de modelos · los horizontes pueden variar entre ECMWF, GFS y AROME."
@@ -536,9 +547,9 @@
           }
         });
       }
-      totals.innerHTML=modelTotals.map(({modelMeta,available,hours,rain,snow})=>`
+      totals.innerHTML=modelTotals.map(({modelMeta,displayTitle,available,hours,rain,snow})=>`
         <article class="rain-model ${modelMeta.card}">
-          <div class="rain-model-head"><span class="rain-model-name" style="color:${modelMeta.color}">${modelMeta.title}</span><span class="rain-window">${available?hours+" h":"Sin datos"}</span></div>
+          <div class="rain-model-head"><span class="rain-model-name" style="color:${modelMeta.color}">${displayTitle||modelMeta.title}</span><span class="rain-window">${available?hours+" h":"Sin datos"}</span></div>
           <div class="rain-values">
             <div><div class="rain-stat-label">Lluvia del día</div><div class="rain-stat-value">${fmt(rain,1," mm")}</div></div>
             <div><div class="rain-stat-label">Nieve del día</div><div class="rain-stat-value">${fmt(snow,1," cm")}</div></div>
@@ -556,55 +567,36 @@ function renderAccumulationCharts(data, now) {
 
   Object.entries(MODEL_META).forEach(([key, meta]) => {
     const model = data.models?.[key];
-    const h = hourly(model);
+    const h = modelUsable(model) ? hourly(model) : null;
+    const snowH = snowHourly(data, key);
 
-    if (!modelUsable(model) || !h) {
-      totals.rain.push({
-        label: meta.title,
-        data: [null, null, null],
-        backgroundColor: meta.color
-      });
-      totals.snow.push({
-        label: meta.title,
-        data: [null, null, null],
-        backgroundColor: meta.color
-      });
-      return;
-    }
-
-    const index = new Map(
-      h.time.map((t, i) => [new Date(t).getTime(), i])
-    );
-
-    const sumWindow = field => [0, 1, 2].map(w => {
-      const values = [];
-
-      for (let hour = 0; hour < 24; hour++) {
-        const i = index.get(
-          startMs + (w * 24 + hour) * 3600000
-        );
-
-        if (i === undefined || !valid(get(h[field], i))) {
-          return null;
+    const sumWindow = (series, field) => {
+      if (!series || !Array.isArray(series.time)) return [null, null, null];
+      const index = new Map(
+        series.time.map((t, i) => [new Date(t).getTime(), i])
+      );
+      return [0, 1, 2].map(w => {
+        const values = [];
+        for (let hour = 0; hour < 24; hour++) {
+          const i = index.get(startMs + (w * 24 + hour) * 3600000);
+          if (i === undefined || !valid(get(series[field], i))) return null;
+          values.push(Number(get(series[field], i)));
         }
-
-        values.push(Number(get(h[field], i)));
-      }
-
-      return values.reduce((a, b) => a + b, 0);
-    });
+        return values.reduce((a, b) => a + b, 0);
+      });
+    };
 
     totals.rain.push({
       label: meta.title,
-      data: sumWindow("precipitation"),
+      data: sumWindow(h, "precipitation"),
       backgroundColor: meta.color + "99",
       borderColor: meta.color,
       borderWidth: 1
     });
 
     totals.snow.push({
-      label: meta.title,
-      data: sumWindow("snowfall"),
+      label: key === "arome" ? "AROME*" : meta.title,
+      data: sumWindow(snowH, "snowfall"),
       backgroundColor: meta.color + "99",
       borderColor: meta.color,
       borderWidth: 1
@@ -717,15 +709,19 @@ function renderAccumulationCharts(data, now) {
       const reference=nextIndices(base.time,now,48).map(i=>new Date(base.time[i]).getTime());
       const cards=Object.entries(MODEL_META).map(([key,meta])=>{
         const model=data.models?.[key], h=hourly(model);
-        if(!modelUsable(model) || !h) return `<article class="rain-model ${meta.card}"><div class="rain-model-head"><span class="rain-model-name">${meta.title}</span></div><div class="rain-model-note">Modelo no disponible en esta actualización.</div></article>`;
+        if(!modelUsable(model) || !h) return `<article class="rain-model ${meta.card}"><div class="rain-model-head"><span class="rain-model-name">${key==="arome"?"AROME*":meta.title}</span></div><div class="rain-model-note">Modelo no disponible en esta actualización.</div></article>`;
         const index=new Map(h.time.map((t,i)=>[new Date(t).getTime(),i]));
         const values=reference.map(ms=>index.has(ms)?index.get(ms):-1);
+        const snowH=snowHourly(data,key);
+        const snowIndex=new Map((snowH?.time||[]).map((t,i)=>[new Date(t).getTime(),i]));
+        const snowValues=reference.map(ms=>{const i=snowIndex.get(ms);return i!==undefined?get(snowH?.snowfall,i):null;});
         const summarize=hours=>{
           const selected=values.slice(0,hours);
+          const selectedSnow=snowValues.slice(0,hours);
           const rain=selected.reduce((sum,i)=>sum+(i>=0&&valid(get(h.precipitation,i))?Number(get(h.precipitation,i)):0),0);
-          const snow=selected.reduce((sum,i)=>sum+(i>=0&&valid(get(h.snowfall,i))?Number(get(h.snowfall,i)):0),0);
+          const snow=selectedSnow.reduce((sum,value)=>sum+(valid(value)?Number(value):0),0);
           const rainKnown=selected.some(i=>i>=0&&valid(get(h.precipitation,i)));
-          const snowKnown=selected.some(i=>i>=0&&valid(get(h.snowfall,i)));
+          const snowKnown=selectedSnow.some(valid);
           const probs=selected.map(i=>i>=0?get(h.precipitation_probability,i):null).filter(valid).map(Number);
           const peak=selected.map(i=>i>=0?get(h.precipitation,i):null).filter(valid).map(Number);
           return {rain:rainKnown?rain:null,snow:snowKnown?snow:null,prob:probs.length?Math.max(...probs):null,peak:peak.length?Math.max(...peak):null};
@@ -733,8 +729,9 @@ function renderAccumulationCharts(data, now) {
         const a=summarize(24), b=summarize(48);
         const available=values.filter(i=>i>=0).length;
         const stat=(label,value)=>`<div><div class="rain-stat-label">${label}</div><div class="rain-stat-value">${value}</div></div>`;
+        const displayTitle=key==="arome"?"AROME*":meta.title;
         return `<article class="rain-model ${meta.card}">
-          <div class="rain-model-head"><span class="rain-model-name" style="color:${meta.color}">${meta.title}</span><span class="rain-window">${available} h disponibles${model.status==="stale"?" · anteriores":""}</span></div>
+          <div class="rain-model-head"><span class="rain-model-name" style="color:${meta.color}">${displayTitle}</span><span class="rain-window">${available} h disponibles${model.status==="stale"?" · anteriores":""}</span></div>
           <div class="rain-values">
             ${stat('Lluvia · 24 h',fmt(a.rain,1,' mm'))}${stat('Lluvia · 48 h',fmt(b.rain,1,' mm'))}
             ${stat('Nieve · 24 h',fmt(a.snow,1,' cm'))}${stat('Nieve · 48 h',fmt(b.snow,1,' cm'))}
