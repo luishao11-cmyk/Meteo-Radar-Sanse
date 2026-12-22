@@ -125,27 +125,48 @@ def main():
             "message": "No está configurada la variable AEMET_API_KEY como secreto de este repositorio.",
         }
     else:
-        response = SESSION.get(API, headers={"api_key": key}, timeout=(15, 60))
-        response.raise_for_status()
-        metadata = response.json()
-        if metadata.get("estado") != 200 or not metadata.get("datos"):
-            raise RuntimeError(f"AEMET no devolvió un enlace de datos válido: {metadata}")
-        data_response = SESSION.get(metadata["datos"], timeout=(15, 120))
-        data_response.raise_for_status()
-        messages = []
-        for name, content in xml_documents(data_response.content):
-            try:
-                messages.append(parse_cap(name, content))
-            except ET.ParseError as exc:
-                print(f"AVISO: CAP XML no interpretable ({name}): {exc}")
-        alerts = [alert for message in messages for alert in message["alerts"]]
-        result = {
-            "status": "ok",
-            "source": "AEMET OpenData · avisos CAP · Comunidad de Madrid (área 72)",
-            "generated_at": generated,
-            "message_count": len(messages),
-            "alerts": alerts,
-        }
+        try:
+            response = SESSION.get(API, headers={"api_key": key}, timeout=(15, 60))
+            response.raise_for_status()
+            metadata = response.json()
+            if metadata.get("estado") != 200 or not metadata.get("datos"):
+                raise RuntimeError(f"AEMET no devolvió un enlace de datos válido: {metadata}")
+            data_response = SESSION.get(metadata["datos"], timeout=(15, 120))
+            data_response.raise_for_status()
+            messages = []
+            for name, content in xml_documents(data_response.content):
+                try:
+                    messages.append(parse_cap(name, content))
+                except ET.ParseError as exc:
+                    print(f"AVISO: CAP XML no interpretable ({name}): {exc}")
+            now = datetime.now(timezone.utc)
+            alerts = []
+            for message in messages:
+                for alert in message["alerts"]:
+                    expires = alert.get("expires")
+                    if expires:
+                        try:
+                            expiry = datetime.fromisoformat(expires.replace("Z", "+00:00"))
+                            if expiry <= now:
+                                continue
+                        except ValueError:
+                            pass
+                    alerts.append(alert)
+            result = {
+                "status": "ok",
+                "source": "AEMET OpenData · avisos CAP · Comunidad de Madrid (área 72)",
+                "generated_at": generated,
+                "message_count": len(messages),
+                "alerts": alerts,
+            }
+        except (requests.RequestException, ValueError, RuntimeError, OSError) as exc:
+            result = {
+                "status": "error",
+                "source": "AEMET OpenData · avisos CAP · Comunidad de Madrid (área 72)",
+                "generated_at": generated,
+                "alerts": [],
+                "message": str(exc),
+            }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({
