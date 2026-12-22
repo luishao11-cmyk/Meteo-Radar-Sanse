@@ -1,0 +1,7 @@
+{
+  "status": "not_configured",
+  "source": "AEMET OpenData · avisos CAP · Comunidad de Madrid (área 72)",
+  "generated_at": "2026-12-22T09:50:39.257836+00:00",
+  "alerts": [],
+  "message": "No está configurada la variable AEMET_API_KEY como secreto de este repositorio."
+}
