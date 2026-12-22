@@ -77,18 +77,18 @@ const path = require("node:path");
         mapStatus: document.querySelector("#mapStatus")?.textContent
       }));
       await page.locator(".leaflet-marker-icon").first().click({ force: true });
-      await page.waitForSelector(".leaflet-popup-content");
-      popup = await page.locator(".leaflet-popup-content").innerText();
+      await page.waitForSelector("#locationOverlay:not([hidden])");
+      popup = await page.locator("#locationCardContent").innerText();
       await page.waitForTimeout(3000);
-      var popupPersistent = await page.locator(".leaflet-popup-content").count() === 1;
+      var popupPersistent = await page.locator("#locationOverlay:not([hidden])").count() === 1;
       var popupCentered = await page.evaluate(() => {
         const mapRect=document.querySelector("#map").getBoundingClientRect();
-        const popupRect=document.querySelector(".leaflet-popup")?.getBoundingClientRect();
+        const popupRect=document.querySelector(".location-card")?.getBoundingClientRect();
         return !!popupRect && Math.abs((popupRect.left+popupRect.width/2)-(mapRect.left+mapRect.width/2))<35 &&
           popupRect.left>=mapRect.left && popupRect.right<=mapRect.right &&
           popupRect.top>=mapRect.top && popupRect.bottom<=mapRect.bottom;
       });
-      await page.locator(".leaflet-popup-close-button").click();
+      await page.locator("#locationCardClose").evaluate(el=>el.click());
       const beforeDrag = await page.evaluate(() => {
         map.dragging.enable();
         const p=map.getCenter();
