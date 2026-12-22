@@ -28,7 +28,15 @@ const path = require("node:path");
     }));
     await page.screenshot({ path: path.join(out, "diagnostico-escritorio.png"), fullPage: true });
 
-    let arome = {};
+    await page.locator('[data-horizon="48"]').click();
+    await page.waitForTimeout(250);
+    const horizon48 = await page.evaluate(() => document.querySelector("#mapStatus")?.textContent);
+    await page.locator('[data-horizon="72"]').click();
+    await page.waitForTimeout(250);
+    const horizon72 = await page.evaluate(() => document.querySelector("#mapStatus")?.textContent);
+
+    let arome = {}, popup = "";
+
     if (desktop.markers === 9) {
       await page.locator('[data-model="arome"]').click();
       await page.waitForTimeout(300);
@@ -37,8 +45,12 @@ const path = require("node:path");
         horizon72Disabled: document.querySelector('[data-horizon="72"]')?.disabled,
         snowNoteVisible: !document.querySelector("#aromeNote")?.hidden,
         missingDataNoteVisible: !document.querySelector("#aromeDataNote")?.hidden,
+        selectedHorizon: document.querySelector("[data-horizon].active")?.dataset.horizon,
         mapStatus: document.querySelector("#mapStatus")?.textContent
       }));
+      await page.locator(".leaflet-marker-icon").first().click({ force: true });
+      await page.waitForSelector(".leaflet-popup-content");
+      popup = await page.locator(".leaflet-popup-content").innerText();
       await page.screenshot({ path: path.join(out, "mapas-cam-arome.png"), fullPage: true });
     }
 
@@ -47,11 +59,13 @@ const path = require("node:path");
     await page.waitForTimeout(10000);
     await page.screenshot({ path: path.join(out, "mapas-cam-movil.png"), fullPage: true });
 
-    const report = { desktop, arome, pageErrors: errors, failedRequests };
+    const report = { desktop, horizon48, horizon72, arome, popup, pageErrors: errors, failedRequests };
     fs.writeFileSync(path.join(out, "resultado-preview.json"), JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report, null, 2));
-    if (desktop.markers !== 9 || desktop.rows !== 9 || arome.activeModel !== "arome" ||
-        !arome.horizon72Disabled || !arome.snowNoteVisible || errors.length) process.exitCode = 1;
+    if (desktop.markers !== 9 || desktop.rows !== 9 || !horizon48?.includes("48 h") ||
+        !horizon72?.includes("72 h") || arome.activeModel !== "arome" || arome.selectedHorizon !== "48" ||
+        !arome.horizon72Disabled || !arome.snowNoteVisible || !popup.includes("ARPEGE Europe") ||
+        !popup.includes("Temperatura máx.") || errors.length) process.exitCode = 1;
   } finally {
     await browser.close();
   }
