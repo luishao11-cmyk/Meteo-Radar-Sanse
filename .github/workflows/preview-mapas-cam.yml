@@ -50,6 +50,7 @@ jobs:
         run: node scripts/preview_mapas_cam.cjs
 
       - name: Publicar capturas como artefacto privado de Actions
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: preview-mapas-meteo-cam
