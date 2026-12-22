@@ -39,8 +39,8 @@
     .choice:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through}
     .model-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:1px}
     .model-dot.ecmwf{background:var(--blue)}.model-dot.gfs{background:var(--green)}.model-dot.arome{background:var(--purple)}
-    .map-shell{position:relative;overflow:hidden;border:1px solid #2a4059;border-radius:16px;background:#0a1726}
-    #map{height:min(68vh,690px);min-height:430px;width:100%;background:#0b1828}
+    .map-shell{position:relative;overflow:hidden;border:0;border-radius:16px;background:transparent}
+    #map{height:min(68vh,690px);min-height:430px;width:100%;background:transparent}
      .map-status{position:absolute;z-index:500;right:12px;top:12px;padding:7px 10px;border:1px solid rgba(145,165,188,.25);border-radius:9px;background:rgba(8,17,31,.88);color:#cbd5e1;font-size:10px;backdrop-filter:blur(8px)}
     .legend{display:flex;flex-wrap:wrap;gap:12px;margin:11px 2px 0;color:var(--muted);font-size:10px}
     .legend span{display:inline-flex;align-items:center;gap:5px}
@@ -372,19 +372,15 @@
       }).addTo(map);
       boundaryGeometry=geojson.features[0].geometry;
       const boundaryRenderer=L.svg({padding:0.25});
-      boundaryLayer=L.geoJSON(geojson,{renderer:boundaryRenderer,style:{color:"#67c9f3",weight:2.4,opacity:.95,fillColor:"#1b4562",fillOpacity:.07}}).addTo(map);
+      boundaryLayer=L.geoJSON(geojson,{renderer:boundaryRenderer,style:{color:"#7dd3fc",weight:2.6,opacity:1,fillOpacity:0}}).addTo(map);
       const ring=boundaryGeometry.coordinates[0].map(([lng,lat])=>[lat,lng]);
-      const outer=[[42.1,-5.05],[42.1,-2.45],[39.0,-2.45],[39.0,-5.05]];
-      L.polygon([outer,ring],{renderer:boundaryRenderer,stroke:false,color:"#08111f",fillColor:"#08111f",fillOpacity:1,fillRule:"evenodd",interactive:false}).addTo(map);
-      (boundaryGeometry.coordinates.slice(1)||[]).forEach(hole=>{
-        const holeRing=hole.map(([lng,lat])=>[lat,lng]);
-        L.polygon(holeRing,{renderer:boundaryRenderer,stroke:false,color:"#08111f",fillColor:"#08111f",fillOpacity:1,interactive:false}).addTo(map);
-      });
       boundaryLayer.bringToFront();
       map.fitBounds(boundaryLayer.getBounds(),{padding:[24,24]});
       map.setMaxBounds(boundaryLayer.getBounds().pad(0.12));
       map.setMinZoom(map.getZoom()-1);
-      map.on("zoomend moveend",renderMarkers);
+      // El auto-pan de Leaflet al abrir una ficha no debe reconstruir los marcadores.
+      // Así el popup permanece abierto; solo recalculamos etiquetas al cambiar el zoom.
+      map.on("zoomend",renderMarkers);
     }
     function parseAlertDate(value){
       if(!value)return null;
