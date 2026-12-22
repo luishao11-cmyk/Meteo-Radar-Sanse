@@ -346,18 +346,19 @@
       renderMarkers();renderTable();
     }
     function initMap(geojson){
-      map=L.map("map",{zoomControl:true,scrollWheelZoom:true,preferCanvas:true});
+      map=L.map("map",{zoomControl:true,scrollWheelZoom:true,preferCanvas:false});
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
         maxZoom:18,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       }).addTo(map);
       boundaryGeometry=geojson.features[0].geometry;
-      boundaryLayer=L.geoJSON(geojson,{style:{color:"#67c9f3",weight:2.4,opacity:.95,fillColor:"#1b4562",fillOpacity:.07}}).addTo(map);
+      const boundaryRenderer=L.svg({padding:0.25});
+      boundaryLayer=L.geoJSON(geojson,{renderer:boundaryRenderer,style:{color:"#67c9f3",weight:2.4,opacity:.95,fillColor:"#1b4562",fillOpacity:.07}}).addTo(map);
       const ring=boundaryGeometry.coordinates[0].map(([lng,lat])=>[lat,lng]);
       const outer=[[42.1,-5.05],[42.1,-2.45],[39.0,-2.45],[39.0,-5.05]];
-      L.polygon([outer,ring],{stroke:false,color:"#08111f",fillColor:"#08111f",fillOpacity:1,fillRule:"evenodd",interactive:false}).addTo(map);
+      L.polygon([outer,ring],{renderer:boundaryRenderer,stroke:false,color:"#08111f",fillColor:"#08111f",fillOpacity:1,fillRule:"evenodd",interactive:false}).addTo(map);
       (boundaryGeometry.coordinates.slice(1)||[]).forEach(hole=>{
         const holeRing=hole.map(([lng,lat])=>[lat,lng]);
-        L.polygon(holeRing,{stroke:false,color:"#08111f",fillColor:"#08111f",fillOpacity:1,interactive:false}).addTo(map);
+        L.polygon(holeRing,{renderer:boundaryRenderer,stroke:false,color:"#08111f",fillColor:"#08111f",fillOpacity:1,interactive:false}).addTo(map);
       });
       boundaryLayer.bringToFront();
       map.fitBounds(boundaryLayer.getBounds(),{padding:[24,24]});
