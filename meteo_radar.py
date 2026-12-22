@@ -60,6 +60,11 @@ DAILY_VARIABLES = [
 def get_model_forecast(model_name: str) -> dict:
     """Obtiene la previsión de un modelo meteorológico."""
 
+    hourly_variables = HOURLY_VARIABLES
+    if model_name == MODELS["arome"]:
+        # AROME HD no se utiliza como fuente de nieve.
+        hourly_variables = [name for name in HOURLY_VARIABLES if name != "snowfall"]
+
     params = {
         "latitude": LOCATION["latitude"],
         "longitude": LOCATION["longitude"],
@@ -67,7 +72,7 @@ def get_model_forecast(model_name: str) -> dict:
         "timezone": LOCATION["timezone"],
         "forecast_days": 7,
         "past_days": 1,
-        "hourly": ",".join(HOURLY_VARIABLES),
+        "hourly": ",".join(hourly_variables),
         "daily": ",".join(DAILY_VARIABLES),
         "models": model_name,
         "wind_speed_unit": "kmh",
