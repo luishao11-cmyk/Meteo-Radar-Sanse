@@ -11,8 +11,8 @@ from shapely.validation import explain_validity
 SOURCE = Path("data/wfs_cam_geometrias/IDEM_CM_UNID_ADMIN.geojson")
 OUT = Path("data/wfs_cam_geometrias")
 OUT.mkdir(parents=True, exist_ok=True)
-OUTPUT_GEOJSON = OUT / "mapas_cam_limite_oficial.geojson"
-OUTPUT_REPORT = OUT / "informe_construccion_limite.json"
+OUTPUT_GEOJSON = Path("data/mapas_cam_limite_oficial.geojson")
+OUTPUT_REPORT = Path("data/mapas_cam_limite_oficial_informe.json")
 LA_CEPEDA_NAME = "Santa María de la Alameda - La Cepeda"
 
 
