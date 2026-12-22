@@ -1,0 +1,52 @@
+name: MAPAS METEO CAM · Actualizar previsiones
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 */3 * * *"
+  push:
+    branches:
+      - mapas-meteo-cam-fase1
+    paths:
+      - "meteo_mapas_cam.py"
+      - ".github/workflows/mapas-meteo-cam.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mapas-meteo-cam-datos
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Descargar rama experimental
+        uses: actions/checkout@v4
+        with:
+          ref: mapas-meteo-cam-fase1
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar requests
+        run: python -m pip install requests
+
+      - name: Generar previsiones de los nueve puntos y cuatro fuentes
+        run: python meteo_mapas_cam.py
+
+      - name: Guardar exclusivamente los datos MAPAS METEO CAM
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/mapas_cam.json
+          if git diff --cached --quiet; then
+            echo "No hay cambios en las previsiones."
+          else
+            git commit -m "Actualizar previsiones MAPAS METEO CAM"
+            git push origin HEAD:mapas-meteo-cam-fase1
+          fi
