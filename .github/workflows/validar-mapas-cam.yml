@@ -7,6 +7,7 @@ on:
       - mapas-meteo-cam-fase1
     paths:
       - "scripts/validar_mapas_cam.py"
+      - "scripts/inspeccionar_wfs_cam.py"
       - ".github/workflows/validar-mapas-cam.yml"
 
 permissions:
@@ -37,11 +38,14 @@ jobs:
       - name: Consultar AROME HD y ARPEGE Europe en las nueve ubicaciones
         run: python scripts/validar_mapas_cam.py
 
+      - name: Inspeccionar servicio WFS oficial de límites administrativos
+        run: python scripts/inspeccionar_wfs_cam.py
+
       - name: Publicar informe de validación
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: validacion-fuentes-mapas-meteo-cam
-          path: data/mapas_cam_validacion.json
+          path: data/mapas_cam_validacion.json\n            data/wfs_cam_inspeccion/
           if-no-files-found: warn
           retention-days: 14
