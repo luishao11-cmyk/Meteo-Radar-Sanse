@@ -1,0 +1,28 @@
+name: Comprobar interfaz MAPAS METEO CAM
+
+on:
+  push:
+    branches:
+      - mapas-meteo-cam-fase1
+    paths:
+      - "index.html"
+      - "mapas-cam.html"
+      - "service-worker.js"
+      - "scripts/comprobar_interfaz_cam.py"
+      - ".github/workflows/comprobar-interfaz-cam.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar rama experimental
+        uses: actions/checkout@v4
+        with:
+          ref: mapas-meteo-cam-fase1
+
+      - name: Comprobar sintaxis JavaScript y service worker
+        run: python scripts/comprobar_interfaz_cam.py
