@@ -55,5 +55,6 @@ jobs:
             echo "No hay cambios en las previsiones."
           else
             git commit -m "Actualizar previsiones MAPAS METEO CAM"
+            git pull --rebase origin "${{ github.ref_name }}"
             git push origin HEAD:refs/heads/${{ github.ref_name }}
           fi
