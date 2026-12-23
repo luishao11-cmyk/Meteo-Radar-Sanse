@@ -57,11 +57,23 @@ const path = require("node:path");
       const first48 = [...first24, ...Array(24).fill(0)];
       const first72 = [...first48, ...Array(24).fill(71)];
       const codes = [first24, first48, first72].map(values => mostRepresentativeWeatherCode(values));
+      const times = Array.from({length:72}, (_,i) => new Date(Date.UTC(2026,0,1,i)).toISOString().slice(0,16));
+      const block = {hourly:{
+        time:times, weather_code:Array(72).fill(null),
+        precipitation:[...Array(13).fill(0.2),...Array(59).fill(0)],
+        rain:Array(72).fill(null), cloud_cover:[...Array(13).fill(null),...Array(11).fill(90),...Array(48).fill(0)],
+        temperature_2m:Array(72).fill(5)
+      }};
+      const snow = {hourly:{time:times,snowfall:[...Array(48).fill(0),...Array(24).fill(0.2)]}};
+      const aromeFallback = [24,48,72].map(hours => weatherFor(block,snow,0,hours)[0]);
       return {
         codes,
         expected: [51, 0, 71],
         changesAcrossHorizons: new Set(codes).size === 3,
-        passed: codes[0] === 51 && codes[1] === 0 && codes[2] === 71
+        aromeFallback,
+        aromeFallbackChanges: new Set(aromeFallback).size === 3,
+        passed: codes[0] === 51 && codes[1] === 0 && codes[2] === 71 &&
+          aromeFallback[0] === "🌧️" && aromeFallback[1] === "☀️" && aromeFallback[2] === "❄️"
       };
     });
     const realHorizonIcons = await page.evaluate(() => {
