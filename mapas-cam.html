@@ -252,7 +252,7 @@
     function weatherFor(block,snow,startIndex,hours){
       const h=block?.hourly||{};
       const endExclusive=Math.min(startIndex+hours,(h.time||[]).length);
-      if(endExclusive<=startIndex)return ["❔","Sin datos para el horizonte",null];
+      if(endExclusive<=startIndex)return ["🌡️","Temperatura disponible; estado del cielo no informado",null];
 
       // El icono resume TODA la ventana seleccionada, no la última hora.
       // Primero se prioriza el fenómeno meteorológico más relevante (nieve,
@@ -279,7 +279,7 @@
         for(const code of significantCodes)counts.set(code,(counts.get(code)||0)+1);
         const code=[...counts.keys()].sort((a,b)=>
           weatherRank(b)-weatherRank(a)||(counts.get(b)-counts.get(a)))[0];
-        return [...(WEATHER[code]||["❔","Fenómeno no reconocido"]),code];
+        return [...(WEATHER[code]||["🌡️","Fenómeno no reconocido"]),code];
       }
 
       const rainTotal=total(rainValues),precipTotal=total(precipValues);
@@ -302,7 +302,7 @@
         const derived=mean>=2.5?3:mean>=1.5?2:mean>=0.5?1:0;
         return [...WEATHER[derived],derived];
       }
-      return ["❔","Estado del cielo no disponible en este modelo",null];
+      return ["🌡️","Temperatura disponible; estado del cielo no informado",null];
     }
     function forecastStartIndex(times){
       const localNow=new Intl.DateTimeFormat("sv-SE",{
