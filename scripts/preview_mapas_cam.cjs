@@ -1,3 +1,4 @@
+// Validación con el conjunto de previsiones CAM recién actualizado.
 const { chromium } = require("playwright");
 const fs = require("node:fs");
 const path = require("node:path");
