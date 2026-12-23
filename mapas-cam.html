@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#08111f">
+  <meta name="description" content="Mapas meteorológicos multimodelo de la Comunidad de Madrid.">
+  <title>MAPAS METEO CAM · Comunidad de Madrid</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg:#08111f; --panel:#111e30; --panel2:#17263a; --line:#263950;
+      --text:#e8f1fb; --muted:#91a5bc; --cyan:#38bdf8; --blue:#60a5fa;
+      --green:#34d399; --purple:#a78bfa; --yellow:#fbbf24; --orange:#fb923c; --red:#fb7185;
+      --shadow:0 16px 40px rgba(0,0,0,.24);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top left,#132b45 0,transparent 42%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+    .wrap{width:min(1280px,calc(100% - 32px));margin:0 auto;padding:22px 0 38px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px}
+    .brand{display:flex;align-items:center;gap:13px;min-width:0}
+    .logo{width:46px;height:46px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(145deg,#164e70,#1d3a68);font-size:24px;box-shadow:var(--shadow);flex:0 0 auto}
+    h1{font-size:clamp(20px,3vw,28px);letter-spacing:.08em;margin:0}
+    .sub{font-size:11px;letter-spacing:.14em;color:var(--muted);margin-top:5px}
+    .back{color:#bae6fd;text-decoration:none;border:1px solid #31516e;background:#10263b;border-radius:11px;padding:10px 13px;font-size:12px;font-weight:750;white-space:nowrap}
+    .back:hover{border-color:var(--cyan)}
+    .intro{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin:6px 2px 15px}
+    .eyebrow{font-size:10px;letter-spacing:.17em;text-transform:uppercase;color:var(--cyan);font-weight:800}
+    .intro h2{margin:5px 0 0;font-size:clamp(17px,2.4vw,22px)}
+    .updated{font-size:11px;color:var(--muted);text-align:right}
+    .panel{background:linear-gradient(155deg,rgba(23,38,58,.97),rgba(17,30,48,.98));border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow);min-width:0}
+    .controls{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:13px}
+    .control-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .control-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;font-weight:800;margin-right:3px}
+    .choice{appearance:none;border:1px solid var(--line);background:#0d1a2a;color:var(--muted);border-radius:11px;padding:10px 14px;font-size:12px;font-weight:800;cursor:pointer;transition:.16s}
+    .choice:hover{border-color:#47718f;color:var(--text)}
+    .choice.active{color:#e0f2fe;background:#123653;border-color:#2384ae;box-shadow:inset 0 0 0 1px rgba(56,189,248,.12)}
+    .choice:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through}
+    .model-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:1px}
+    .model-dot.ecmwf{background:var(--blue)}.model-dot.gfs{background:var(--green)}.model-dot.arome{background:var(--purple)}
+    .map-shell{position:relative;overflow:hidden;border:0;border-radius:16px;background:transparent}
+    #map{height:min(68vh,690px);min-height:430px;width:100%;background:transparent}
+     .map-status{position:absolute;z-index:500;right:12px;top:12px;padding:7px 10px;border:1px solid rgba(145,165,188,.25);border-radius:9px;background:rgba(8,17,31,.88);color:#cbd5e1;font-size:10px;backdrop-filter:blur(8px)}
+    .legend{display:flex;flex-wrap:wrap;gap:12px;margin:11px 2px 0;color:var(--muted);font-size:10px}
+    .legend span{display:inline-flex;align-items:center;gap:5px}
+    .legend i{display:inline-block;width:9px;height:9px;border-radius:50%}
+    .map-note{font-size:11px;line-height:1.55;color:var(--muted);margin:12px 2px 0}
+    .map-note strong{color:#dbeafe}
+    .section{margin-top:18px}
+    .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 2px 10px}
+    .section-head h3{margin:0;font-size:16px}
+    .section-hint{font-size:10px;color:var(--muted);text-align:right}
+    .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:13px}
+    table{width:100%;border-collapse:collapse;min-width:760px;background:rgba(8,17,31,.35)}
+    th,td{padding:10px 12px;border-bottom:1px solid rgba(38,57,80,.72);font-size:11px;text-align:right;white-space:nowrap}
+    th{color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.08em;background:#101d2e}
+    th:first-child,td:first-child{text-align:left}
+    tr:last-child td{border-bottom:0}
+    td.place{font-weight:750;color:var(--text)}
+    .wx{font-size:17px;margin-right:7px;vertical-align:-2px}
+    .hot{color:#fca5a5}.cold{color:#bfdbfe}
+    .na{color:#64748b}
+    .arome-note{border-left:3px solid var(--purple);padding:10px 12px;background:rgba(167,139,250,.07);border-radius:0 10px 10px 0;color:#c4b5fd;font-size:10px;line-height:1.6;margin-top:12px}
+    .alerts{display:grid;gap:9px}
+    .alert-card{border:1px solid var(--line);border-left:4px solid var(--green);border-radius:12px;padding:12px;background:rgba(8,17,31,.48)}
+    .alert-card.yellow{border-left-color:var(--yellow)}.alert-card.orange{border-left-color:var(--orange)}.alert-card.red{border-left-color:var(--red)}
+    .alert-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .alert-title{font-size:12px;font-weight:800}
+    .alert-level{font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;padding:4px 7px;border-radius:7px;background:rgba(52,211,153,.12);color:#6ee7b7}
+    .yellow .alert-level{background:rgba(251,191,36,.12);color:#fde68a}.orange .alert-level{background:rgba(251,146,60,.13);color:#fdba74}.red .alert-level{background:rgba(251,113,133,.13);color:#fda4af}
+    .alert-area{font-size:10px;color:#cbd5e1;margin-top:5px}
+    .alert-desc{font-size:10px;color:var(--muted);line-height:1.55;margin-top:6px;white-space:pre-line}
+    .alert-meta{font-size:9px;color:#71869d;margin-top:7px}
+    .alert-badges{display:flex;align-items:center;gap:6px;flex-shrink:0}
+    .alert-state{font-size:8px;font-weight:900;letter-spacing:.07em;padding:4px 6px;border-radius:7px;background:rgba(52,211,153,.12);color:#6ee7b7}
+    .alert-card.upcoming{border-left-color:var(--blue)}
+    .alert-card.upcoming .alert-state{background:rgba(96,165,250,.13);color:#bfdbfe}
+    .alerts-updated{font-size:9px;color:#71869d;margin-bottom:8px}
+    .empty{border:1px dashed #31516e;background:rgba(8,17,31,.35);border-radius:12px;padding:15px;color:var(--muted);font-size:11px;line-height:1.6}
+    .error{color:#fecdd3;border-color:#7f1d1d;background:rgba(127,29,29,.13)}
+    footer{margin-top:22px;color:#71869d;font-size:10px;text-align:center;line-height:1.7}
+      .wx-marker{display:flex;align-items:center;gap:3px;min-width:58px;padding:4px 5px;border:1px solid rgba(125,170,205,.65);border-radius:11px;background:rgba(8,17,31,.95);box-shadow:0 4px 14px rgba(0,0,0,.4);color:#e8f1fb;white-space:nowrap}
+    .wx-marker .icon{font-size:17px;line-height:1}
+    .wx-marker .temps{display:flex;flex-direction:column;line-height:1.1}
+    .wx-marker .max{font-size:11px;font-weight:850}
+    .wx-marker .min{font-size:8px;color:#a8bed3;margin-top:2px}
+    .location-overlay{position:absolute;inset:0;z-index:900;display:flex;align-items:center;justify-content:center;padding:12px;pointer-events:none}
+    .location-overlay[hidden]{display:none}
+    .location-card{position:relative;width:min(350px,100%);max-height:calc(100% - 8px);overflow:auto;pointer-events:auto;background:rgba(16,32,54,.98);color:#e8f1fb;border:1px solid rgba(125,211,252,.42);border-radius:15px;box-shadow:0 12px 38px rgba(0,0,0,.48);padding:14px}
+    .location-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 24px 10px 0}
+    .location-card-title{font-size:13px;font-weight:850}
+    .location-card-close{position:absolute;right:9px;top:8px;width:30px;height:30px;border:0;border-radius:8px;background:rgba(255,255,255,.09);color:#e8f1fb;font-size:20px;cursor:pointer}
+    .location-card .popup-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .location-card .popup-item{min-width:0}
+    .location-card .popup-value{overflow-wrap:anywhere}
+    .map-shell{touch-action:pan-x pan-y}
+    @media(max-width:760px){.location-overlay{padding:10px}.location-card{width:min(340px,100%);padding:12px}.location-card .popup-grid{gap:6px}.location-card .popup-item{padding:6px}}
+    .popup-title{font-size:13px;font-weight:850;margin-bottom:8px}
+    .popup-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+    .popup-item{border:1px solid rgba(145,165,188,.16);border-radius:8px;padding:7px;background:rgba(8,17,31,.35)}
+    .popup-label{font-size:9px;color:#91a5bc}
+    .popup-value{font-size:12px;font-weight:750;margin-top:3px}
+    .popup-condition{font-size:10px;color:#cbd5e1;margin-top:8px}
+    .leaflet-control-attribution{font-size:9px!important}
+    @media(max-width:760px){
+      .wrap{width:calc(100% - 20px);padding-top:14px}
+      header{align-items:flex-start}.logo{width:40px;height:40px}
+      .back{padding:8px 10px;font-size:10px}
+      .intro{align-items:flex-start;flex-direction:column}.updated{text-align:left}
+      .panel{padding:11px}.controls{align-items:flex-start;flex-direction:column;gap:11px}
+      .control-group{width:100%}.choice{padding:9px 11px;flex:1}
+      #map{height:58vh;min-height:390px}
+      .map-status{font-size:9px;right:8px;top:8px}
+      .section-head{align-items:flex-start;flex-direction:column}.section-hint{text-align:left}
+    }
+    @media(max-width:420px){h1{font-size:18px}.sub{font-size:9px}.control-label{width:100%}.choice{font-size:11px;padding:9px 7px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">🗺️</div>
+        <div><h1>MAPAS METEO CAM</h1><div class="sub">COMUNIDAD DE MADRID · PREDICCIÓN POR MODELOS</div></div>
+      </div>
+      <a class="back" href="./index.html">← INICIO DEL VISOR</a>
+    </header>
+
+    <div class="intro">
+      <div><div class="eyebrow">Visor meteorológico regional</div><h2>Comparación espacial de previsiones</h2></div>
+      <div class="updated" id="updated">Cargando previsiones…</div>
+    </div>
+
+    <section class="panel">
+      <div class="controls">
+        <div class="control-group" role="group" aria-label="Seleccionar modelo">
+          <span class="control-label">Modelo</span>
+          <button class="choice active" data-model="ecmwf"><i class="model-dot ecmwf"></i>ECMWF · EUROPEO</button>
+          <button class="choice" data-model="gfs"><i class="model-dot gfs"></i>GFS</button>
+          <button class="choice" data-model="arome" disabled title="AROME France HD no cubre la Comunidad de Madrid"><i class="model-dot arome"></i>AROME* · N/D CAM</button>
+        </div>
+        <div class="control-group" role="group" aria-label="Seleccionar horizonte">
+          <span class="control-label">Horizonte</span>
+          <button class="choice active" data-horizon="24">24 h</button>
+          <button class="choice" data-horizon="48">48 h</button>
+          <button class="choice" data-horizon="72">72 h</button>
+        </div>
+      </div>
+
+      <div class="map-shell">
+        <div id="map" role="img" aria-label="Mapa meteorológico de la Comunidad de Madrid con nueve localidades"></div>
+        <div class="map-status" id="mapStatus">Preparando mapa…</div>
+        <div class="location-overlay" id="locationOverlay" hidden>
+          <div class="location-card" role="dialog" aria-modal="false" aria-labelledby="locationCardTitle">
+            <button class="location-card-close" id="locationCardClose" type="button" aria-label="Cerrar ficha">×</button>
+            <div id="locationCardContent"></div>
+          </div>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i style="background:#60a5fa"></i>ECMWF</span>
+        <span><i style="background:#34d399"></i>GFS</span>
+        <span><i style="background:#a78bfa"></i>AROME HD</span>
+        <span>Los puntos muestran datos de cada localidad; no se interpola entre ellos.</span>
+      </div>
+      <div class="map-note" id="horizonNote">El símbolo resume el fenómeno más relevante del periodo (o la nubosidad media si no hay precipitación); las cifras resumen el mismo intervalo.</div>
+      <div class="arome-note" id="aromeNote">AROME France HD no cubre las nueve localidades de este visor: la Comunidad de Madrid queda fuera de su dominio operativo. Se desactiva para no presentar datos de otro modelo como si fueran AROME HD.</div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h3>Resumen por localidad</h3><div class="section-hint" id="tableHint">Desliza horizontalmente para ver todas las variables · datos modelizados</div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Localidad</th><th>T. máx.</th><th>T. mín.</th><th>Precipitación</th><th>Nieve</th><th>Viento medio</th><th>Racha máx.</th></tr></thead>
+          <tbody id="summaryRows"><tr><td colspan="7">Cargando datos…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="arome-note" id="aromeDataNote" hidden></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h3>Avisos oficiales AEMET</h3><div class="section-hint">Fuente independiente de los modelos meteorológicos</div></div>
+      <div class="alerts" id="alerts"><div class="empty">Consultando avisos oficiales…</div></div>
+    </section>
+
+    <footer>
+      MAPAS METEO CAM · Datos de modelos meteorológicos, no observaciones.<br>
+      Contorno administrativo: IDEM Comunidad de Madrid · CC BY 4.0. Mapa base: © OpenStreetMap contributors.<br>
+      Los avisos oficiales se muestran por separado y proceden de AEMET.
+    </footer>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script>
+    const DATA_URL = "./data/mapas_cam.json";
+    const BOUNDARY_URL = "./data/mapas_cam_limite_oficial.geojson";
+    const ALERTS_URL = "./data/avisos_aemet_cam.json";
+    const MODEL_LABELS = { ecmwf:"ECMWF · Europeo", gfs:"GFS", arome:"AROME*" };
+    const MODEL_COLORS = { ecmwf:"#60a5fa", gfs:"#34d399", arome:"#a78bfa" };
+    const LABEL_OFFSETS = { sanse:[-48,-38], hortaleza:[50,-12], alcala:[54,32], valdemoro:[-42,36], collado_villalba:[-44,-10], cercedilla:[44,22], aranjuez:[34,18] };
+    const WEATHER = {
+      0:["☀️","Despejado"],1:["🌤️","Mayormente despejado"],2:["⛅","Parcialmente nuboso"],3:["☁️","Cubierto"],
+      45:["🌫️","Niebla"],48:["🌫️","Niebla engelante"],51:["🌦️","Llovizna débil"],53:["🌦️","Llovizna"],55:["🌧️","Llovizna intensa"],
+      56:["🌧️","Llovizna engelante"],57:["🌧️","Llovizna engelante intensa"],61:["🌧️","Lluvia débil"],63:["🌧️","Lluvia"],65:["🌧️","Lluvia intensa"],
+      66:["🌧️","Lluvia engelante"],67:["🌧️","Lluvia engelante intensa"],71:["🌨️","Nieve débil"],73:["❄️","Nieve"],75:["❄️","Nevada intensa"],
+      77:["🌨️","Granos de nieve"],80:["🌦️","Chubascos débiles"],81:["🌧️","Chubascos"],82:["🌧️","Chubascos fuertes"],
+      85:["🌨️","Chubascos de nieve"],86:["❄️","Nevadas fuertes"],95:["⛈️","Tormenta"],96:["⛈️","Tormenta con granizo"],99:["⛈️","Tormenta fuerte con granizo"]
+    };
+    const valid = value => value !== null && value !== undefined && Number.isFinite(Number(value));
+    const average = values => { const a=values.filter(valid).map(Number); return a.length ? a.reduce((x,y)=>x+y,0)/a.length : null; };
+    const maximum = values => { const a=values.filter(valid).map(Number); return a.length ? Math.max(...a) : null; };
+    const minimum = values => { const a=values.filter(valid).map(Number); return a.length ? Math.min(...a) : null; };
+    const total = values => { const a=values.filter(valid).map(Number); return a.length ? a.reduce((x,y)=>x+y,0) : null; };
+    const fmt = (v,d=1,s="") => valid(v) ? Number(v).toFixed(d)+s : "N/D";
+    const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+    let data=null, map=null, boundaryLayer=null, markersLayer=null, currentModel="ecmwf", currentHorizon=24, locations=[];
+    let boundaryGeometry=null;
+
+    function weatherRank(code){
+      const n=Number(code);
+      if([95,96,99].includes(n))return 9;
+      if([85,86].includes(n))return 8;
+      if([80,81,82].includes(n))return 7;
+      if([71,73,75,77].includes(n))return 6;
+      if([66,67].includes(n))return 6;
+      if([61,63,65].includes(n))return 5;
+      if([56,57].includes(n))return 5;
+      if([51,53,55].includes(n))return 4;
+      if([45,48].includes(n))return 3;
+      if(n===3)return 2;
+      if(n===2)return 1;
+      return 0;
+    }
+    function hourlyWindow(hourly,key,referenceTimes,startIndex,hours){
+      const values=Array.isArray(hourly?.[key])?hourly[key]:[];
+      let sourceStart=startIndex;
+      const targetTime=referenceTimes?.[startIndex];
+      // ARPEGE puede devolver una serie con un inicio distinto al de AROME HD.
+      // Alinear por fecha/hora evita desplazar la nieve respecto al resto de variables.
+      if(targetTime&&Array.isArray(hourly?.time)&&hourly.time.length){
+        const alignedIndex=hourly.time.findIndex(value=>value>=targetTime);
+        if(alignedIndex>=0)sourceStart=alignedIndex;
+      }
+      return values.slice(sourceStart,sourceStart+hours);
+    }
+    function weatherCodeAtHorizonEnd(values,startIndex,hours){
+      const endIndex=Math.min(startIndex+hours,values.length)-1;
+      if(endIndex<startIndex||!valid(values[endIndex]))return null;
+      return Number(values[endIndex]);
+    }
+    function weatherFor(block,snow,startIndex,hours){
+      const h=block?.hourly||{};
+      const endExclusive=Math.min(startIndex+hours,(h.time||[]).length);
+      if(endExclusive<=startIndex)return ["❔","Sin datos para el horizonte",null];
+
+      // El icono resume TODA la ventana seleccionada, no la última hora.
+      // Primero se prioriza el fenómeno meteorológico más relevante (nieve,
+      // tormenta, precipitación o niebla); si no aparece, se usa la nubosidad
+      // media del periodo. Así el marcador no queda soleado solo porque la
+      // última hora del horizonte sea despejada.
+      const codes=(Array.isArray(h.weather_code)?h.weather_code:[])
+        .slice(startIndex,endExclusive).filter(valid).map(Number);
+      const snowValues=hourlyWindow(snow?.hourly,"snowfall",h.time,startIndex,hours);
+      const rainValues=hourlyWindow(h,"rain",h.time,startIndex,hours);
+      const precipValues=hourlyWindow(h,"precipitation",h.time,startIndex,hours);
+      const snowTotal=total(snowValues);
+      const snowCodes=codes.filter(code=>[71,73,75,77,85,86].includes(code));
+      if((valid(snowTotal)&&snowTotal>0.05)||snowCodes.length){
+        const code=snowCodes.sort((a,b)=>weatherRank(b)-weatherRank(a))[0]??71;
+        return [WEATHER[code]?.[0]||"🌨️",
+          "Nieve prevista durante el periodo",
+          code];
+      }
+
+      const significantCodes=codes.filter(code=>weatherRank(code)>=3);
+      if(significantCodes.length){
+        const counts=new Map();
+        for(const code of significantCodes)counts.set(code,(counts.get(code)||0)+1);
+        const code=[...counts.keys()].sort((a,b)=>
+          weatherRank(b)-weatherRank(a)||(counts.get(b)-counts.get(a)))[0];
+        return [...(WEATHER[code]||["❔","Fenómeno no reconocido"]),code];
+      }
+
+      const rainTotal=total(rainValues),precipTotal=total(precipValues);
+      if((valid(rainTotal)&&rainTotal>0.1)||(valid(precipTotal)&&precipTotal>0.1)){
+        return ["🌧️","Precipitación prevista durante el periodo",61];
+      }
+
+      const cloudValues=hourlyWindow(h,"cloud_cover",h.time,startIndex,hours);
+      const cloud=average(cloudValues);
+      if(valid(cloud)){
+        const derived=cloud>=85?3:cloud>=55?2:cloud>=20?1:0;
+        return [...WEATHER[derived],derived];
+      }
+
+      // Respaldo si el proveedor no entrega nubosidad: estimación a partir
+      // de la media de los códigos WMO de cielo (0 despejado ... 3 cubierto).
+      const skyCodes=codes.filter(code=>code>=0&&code<=3);
+      if(skyCodes.length){
+        const mean=average(skyCodes);
+        const derived=mean>=2.5?3:mean>=1.5?2:mean>=0.5?1:0;
+        return [...WEATHER[derived],derived];
+      }
+      return ["❔","Estado del cielo no disponible en este modelo",null];
+    }
+    function forecastStartIndex(times){
+      const localNow=new Intl.DateTimeFormat("sv-SE",{
+        timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit",
+        hour:"2-digit",hourCycle:"h23"
+      }).format(new Date()).replace(" ","T")+":00";
+      const index=times.findIndex(value=>value>=localNow);
+      return index>=0?index:Math.max(0,times.length-1);
+    }
+    function summarize(location,model,hours){
+      if(model==="arome")return null; // Fuera del dominio AROME France HD en toda la CAM.
+      const block=location.models?.[model];
+      if(!block||!["ok","stale"].includes(block.status)||!block.hourly?.time?.length)return null;
+      if(model==="arome"&&hours>48)return null;
+      const h=block.hourly, snowBlock=model==="arome"?location.arome_snow:block;
+      const startIndex=forecastStartIndex(h.time);
+      const endIndex=startIndex+hours;
+      const slice=(key)=>Array.isArray(h[key])?h[key].slice(startIndex,endIndex):[];
+      const temp=slice("temperature_2m");
+      const wind=slice("wind_speed_10m");
+      const gust=slice("wind_gusts_10m");
+      const direction=slice("wind_direction_10m");
+      let peakIndex=0,peakWind=-Infinity;
+      wind.forEach((v,i)=>{if(valid(v)&&Number(v)>peakWind){peakWind=Number(v);peakIndex=i;}});
+      const snowValues=Array.isArray(snowBlock?.hourly?.snowfall)?snowBlock.hourly.snowfall.slice(startIndex,endIndex):[];
+      const precip=total(slice("precipitation"));
+      const snow=total(snowValues);
+      const codes=slice("weather_code");
+      const condition=weatherFor(block,snowBlock,startIndex,hours);
+      return {
+        location,model,hours,status:block.status,
+        firstTime:h.time[startIndex]||null,lastTime:h.time[Math.min(endIndex,h.time.length)-1]||null,
+        tmax:maximum(temp),tmin:minimum(temp),
+        feels:average(slice("apparent_temperature")),
+        precipitation:precip,snowfall:snow,
+        rain:total(slice("rain")),
+        wind:average(wind),gust:maximum(gust),
+        direction:valid(direction[peakIndex])?Number(direction[peakIndex]):null,
+        humidity:average(slice("relative_humidity_2m")),
+        cloud:average(slice("cloud_cover")),
+        weatherCode:condition[2],
+        icon:condition[0],condition:condition[1],
+        dataHours:Math.min(hours,h.time.length-startIndex)
+      };
+    }
+    function directionText(degrees){
+      if(!valid(degrees))return "N/D";
+      const names=["N","NE","E","SE","S","SO","O","NO"];
+      return names[Math.round(Number(degrees)/45)%8];
+    }
+    function metric(label,value){
+      return '<div class="popup-item"><div class="popup-label">'+label+'</div><div class="popup-value">'+value+'</div></div>';
+    }
+    function popupHtml(summary){
+      const arome=summary.model==="arome";
+      const snowLabel=arome?"Nieve · ARPEGE Europe*":"Nieve del modelo";
+      return '<div class="popup-title">'+escapeHtml(summary.location.name)+' · '+MODEL_LABELS[summary.model]+'</div>'+
+        '<div class="popup-grid">'+
+        metric("Temperatura máx.",fmt(summary.tmax,1," °C"))+
+        metric("Temperatura mín.",fmt(summary.tmin,1," °C"))+
+        metric("Sensación media",fmt(summary.feels,1," °C"))+
+        metric("Altitud",fmt(summary.location.elevation,0," m"))+
+        metric("Precipitación total",fmt(summary.precipitation,1," mm"))+
+        metric(snowLabel,fmt(summary.snowfall,1," cm"))+
+        metric("Viento medio",fmt(summary.wind,0," km/h"))+
+        metric("Racha máxima",fmt(summary.gust,0," km/h"))+
+        metric("Dirección",directionText(summary.direction))+
+        metric("Humedad media",fmt(summary.humidity,0," %"))+
+        metric("Nubosidad",fmt(summary.cloud,0," %"))+
+        metric("Lluvia separada",fmt(summary.rain,1," mm"))+
+        '</div><div class="popup-condition">'+summary.icon+' '+escapeHtml(summary.condition)+
+        (summary.status==="stale"?" · último dato conservado":"")+
+        '<br><span style="color:#91a5bc">Periodo: '+escapeHtml(summary.firstTime||"—")+' → '+escapeHtml(summary.lastTime||"—")+'</span></div>';
+    }
+    function markerIcon(summary){
+      const html='<div class="wx-marker"><span class="icon">'+summary.icon+'</span><span class="temps"><span class="max">'+fmt(summary.tmax,0,"°")+'</span><span class="min">'+fmt(summary.tmin,0,"°")+'</span></span></div>';
+      return L.divIcon({className:"",html,iconSize:[68,38],iconAnchor:[34,19]});
+    }
+    function renderTable(){
+      const rows=[];
+      for(const location of locations){
+        const s=summarize(location,currentModel,currentHorizon);
+        if(!s){rows.push('<tr><td class="place">'+escapeHtml(location.name)+'</td><td colspan="6" class="na">N/A · horizonte no disponible</td></tr>');continue;}
+        rows.push('<tr><td class="place"><span class="wx">'+s.icon+'</span>'+escapeHtml(location.name)+'</td>'+
+          '<td class="hot">'+fmt(s.tmax,1," °C")+'</td><td class="cold">'+fmt(s.tmin,1," °C")+'</td>'+
+          '<td>'+fmt(s.precipitation,1," mm")+'</td><td>'+fmt(s.snowfall,1," cm")+'</td>'+
+          '<td>'+fmt(s.wind,0," km/h")+'</td><td>'+fmt(s.gust,0," km/h")+'</td></tr>');
+      }
+      document.getElementById("summaryRows").innerHTML=rows.join("");
+      document.getElementById("tableHint").textContent=MODEL_LABELS[currentModel]+" · acumulados desde la primera hora disponible hasta "+currentHorizon+" h";
+      document.getElementById("aromeDataNote").hidden=true;
+      document.getElementById("aromeNote").hidden=false;
+      document.getElementById("horizonNote").textContent=currentModel==="arome"?
+        "AROME HD ofrece hasta 48 horas. A 72 h se muestra N/A; ARPEGE Europe no sustituye al resto de variables de AROME.":
+        "Icono representativo del periodo completo: fenómeno más relevante o nubosidad media. No se rellenan horas ausentes.";
+    }
+    function showLocationCard(summary){
+      const overlay=document.getElementById("locationOverlay");
+      const content=document.getElementById("locationCardContent");
+      content.innerHTML='<div class="location-card-head"><div class="location-card-title" id="locationCardTitle">'+escapeHtml(summary.location.name)+' · '+MODEL_LABELS[summary.model]+'</div></div>'+popupHtml(summary);
+      overlay.hidden=false;
+    }
+    function hideLocationCard(){document.getElementById("locationOverlay").hidden=true;}
+    document.getElementById("locationCardClose").addEventListener("click",hideLocationCard);
+    function renderMarkers(){
+      if(!map)return;
+      if(markersLayer)markersLayer.remove();
+      markersLayer=L.layerGroup().addTo(map);
+      let shown=0;
+      for(const location of locations){
+        const s=summarize(location,currentModel,currentHorizon);
+        if(!s)continue;
+        const truePosition=L.latLng(location.latitude,location.longitude);
+        const offset=LABEL_OFFSETS[location.id];
+        let labelPosition=truePosition;
+        if(offset){
+          const mobile=map.getSize().x<500;
+          const scale=mobile?1.35:1;
+          const point=map.latLngToContainerPoint(truePosition).add(L.point(offset[0]*scale,offset[1]*scale));
+          const size=map.getSize(),halfWidth=mobile?36:38;
+          point.x=Math.max(halfWidth+5,Math.min(size.x-halfWidth-5,point.x));
+          point.y=Math.max(22,Math.min(size.y-22,point.y));
+          labelPosition=map.containerPointToLatLng(point);
+          L.polyline([truePosition,labelPosition],{color:MODEL_COLORS[currentModel],weight:1.2,opacity:.8,dashArray:"3 4",interactive:false}).addTo(markersLayer);
+          L.circleMarker(truePosition,{radius:3,color:MODEL_COLORS[currentModel],weight:1.5,fillColor:"#08111f",fillOpacity:1,interactive:false}).addTo(markersLayer);
+        }
+        const marker=L.marker(labelPosition,{icon:markerIcon(s),title:location.name});
+        // Ficha HTML independiente de Leaflet: siempre centrada en el mapa y sin auto-cierre.
+        marker.on("click",()=>showLocationCard(s));
+        marker.addTo(markersLayer);shown++;
+      }
+      document.getElementById("mapStatus").textContent=shown+" / 9 localidades · "+MODEL_LABELS[currentModel]+" · "+currentHorizon+" h";
+      if(currentModel==="arome"&&currentHorizon===72)document.getElementById("mapStatus").textContent="AROME HD: horizonte de 72 h no disponible";
+    }
+    function updateControls(){
+      if(currentModel==="arome")currentModel="ecmwf";
+      document.querySelectorAll("[data-model]").forEach(b=>b.classList.toggle("active",b.dataset.model===currentModel));
+      document.querySelectorAll("[data-horizon]").forEach(b=>b.classList.toggle("active",Number(b.dataset.horizon)===currentHorizon));
+      const arome72=document.querySelector('[data-horizon="72"]');
+      arome72.disabled=currentModel==="arome";
+      arome72.textContent=currentModel==="arome"?"72 h · N/A":"72 h";
+      renderMarkers();renderTable();
+    }
+    function initMap(geojson){
+      map=L.map("map",{zoomControl:true,scrollWheelZoom:true,preferCanvas:false}).setView([40.5,-3.7],8);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+        maxZoom:18,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(map);
+      boundaryGeometry=geojson.features[0].geometry;
+      const boundaryRenderer=L.svg({padding:0.25});
+      boundaryLayer=L.geoJSON(geojson,{renderer:boundaryRenderer,style:{color:"#7dd3fc",weight:2.6,opacity:1,fillOpacity:0}}).addTo(map);
+      const ring=boundaryGeometry.coordinates[0].map(([lng,lat])=>[lat,lng]);
+      boundaryLayer.bringToFront();
+      map.fitBounds(boundaryLayer.getBounds(),{padding:[24,24]});
+      // Permitir desplazamiento manual alrededor de toda la CAM sin dejar al usuario atrapado
+      // en los límites estrechos del polígono.
+      map.setMaxBounds(boundaryLayer.getBounds().pad(0.75));
+      map.setMinZoom(Math.max(5,map.getZoom()-2));
+      map.dragging.enable();
+      map.touchZoom.enable();
+      map.doubleClickZoom.enable();
+      map.scrollWheelZoom.enable();
+      // El auto-pan de Leaflet al abrir una ficha no debe reconstruir los marcadores.
+      // Así el popup permanece abierto; solo recalculamos etiquetas al cambiar el zoom.
+      map.on("zoomend",renderMarkers);
+    }
+    function parseAlertDate(value){
+      if(!value)return null;
+      const parsed=new Date(value);
+      return Number.isNaN(parsed.getTime())?null:parsed;
+    }
+    function formatAlertDate(value){
+      const parsed=parseAlertDate(value);
+      if(!parsed)return "no indicada";
+      return new Intl.DateTimeFormat("es-ES",{
+        timeZone:"Europe/Madrid",day:"2-digit",month:"2-digit",
+        year:"numeric",hour:"2-digit",minute:"2-digit"
+      }).format(parsed);
+    }
+    function renderAlerts(data){
+      const root=document.getElementById("alerts");
+      if(!data){
+        root.innerHTML='<div class="empty error">No se ha podido cargar el fichero de avisos AEMET. Se volverá a intentar automáticamente.</div>';
+        return;
+      }
+      if(data.status==="not_configured"){
+        root.innerHTML='<div class="empty">Los avisos oficiales están separados de los modelos, pero la consulta automática aún no está configurada en este repositorio. Se necesita el secreto <strong>AEMET_API_KEY</strong> para consultar AEMET OpenData.</div>';
+        return;
+      }
+      if(data.status!=="ok"){
+        root.innerHTML='<div class="empty error">No se ha podido consultar AEMET: '+escapeHtml(data.message||"error no especificado")+'. No se muestran avisos inferidos de los modelos.</div>';
+        return;
+      }
+
+      const now=new Date();
+      const received=Array.isArray(data.alerts)?data.alerts:[];
+      const visible=received.map(alert=>{
+        const onset=parseAlertDate(alert.onset||alert.effective);
+        const expires=parseAlertDate(alert.expires);
+        if(expires&&expires<=now)return null;
+        return {alert,upcoming:!!(onset&&onset>now)};
+      }).filter(Boolean);
+      const order={Extreme:3,Severe:2,Moderate:1};
+      visible.sort((a,b)=>
+        (Number(b.upcoming)-Number(a.upcoming))||
+        ((order[b.alert.severity]||0)-(order[a.alert.severity]||0))||
+        ((parseAlertDate(a.alert.onset||a.alert.effective)?.getTime()||0)-
+         (parseAlertDate(b.alert.onset||b.alert.effective)?.getTime()||0))
+      );
+
+      const generated=formatAlertDate(data.generated_at);
+      const activeCount=visible.filter(item=>!item.upcoming).length;
+      const upcomingCount=visible.length-activeCount;
+      const statusLine='<div class="alerts-updated">Última consulta AEMET: '+escapeHtml(generated)+
+        ' · '+activeCount+' activos'+(upcomingCount?' · '+upcomingCount+' próximos':'')+'</div>';
+
+      if(!visible.length){
+        root.innerHTML=statusLine+'<div class="empty" style="border-color:#17634e;color:#a7f3d0">🟢 Sin avisos oficiales activos ni próximos de nivel amarillo, naranja o rojo para la Comunidad de Madrid. Los avisos caducados se ocultan automáticamente.</div>';
+        return;
+      }
+
+      const cards=visible.map(({alert:a,upcoming})=>{
+        const cls=a.severity==="Extreme"?"red":a.severity==="Severe"?"orange":"yellow";
+        const level=a.severity==="Extreme"?"Rojo":a.severity==="Severe"?"Naranja":"Amarillo";
+        const state=upcoming?"PRÓXIMO":"ACTIVO";
+        const title=a.headline||a.event||"Aviso meteorológico";
+        const onset=formatAlertDate(a.onset||a.effective);
+        const expires=formatAlertDate(a.expires);
+        return '<article class="alert-card '+cls+(upcoming?' upcoming':'')+'">'+
+          '<div class="alert-top"><div class="alert-title">'+escapeHtml(title)+'</div>'+
+          '<div class="alert-badges"><span class="alert-state">'+state+'</span><span class="alert-level">'+level+'</span></div></div>'+
+          '<div class="alert-area">'+escapeHtml(a.area||"Comunidad de Madrid")+'</div>'+
+          '<div class="alert-desc">'+escapeHtml(a.description||"Sin descripción adicional.")+
+          (a.instruction?"\n\n"+escapeHtml(a.instruction):"")+'</div>'+
+          '<div class="alert-meta">Inicio: '+escapeHtml(onset)+' · Fin: '+escapeHtml(expires)+'</div></article>';
+      }).join("");
+      root.innerHTML=statusLine+cards;
+    }
+    async function loadAlerts(){
+      try{
+        const response=await fetch(ALERTS_URL+"?v="+Date.now(),{cache:"no-store"});
+        if(!response.ok)throw new Error("HTTP "+response.status);
+        renderAlerts(await response.json());
+      }catch(error){
+        console.error("Error actualizando avisos AEMET:",error);
+        renderAlerts(null);
+      }
+    }
+    async function load(){
+      try{
+        const [forecastResponse,boundaryResponse]=await Promise.all([
+          fetch(DATA_URL+"?v="+Date.now(),{cache:"no-store"}),
+          fetch(BOUNDARY_URL+"?v=1",{cache:"force-cache"})
+        ]);
+        if(!forecastResponse.ok)throw new Error("No se pudo leer data/mapas_cam.json ("+forecastResponse.status+")");
+        if(!boundaryResponse.ok)throw new Error("No se pudo leer el límite oficial ("+boundaryResponse.status+")");
+        data=await forecastResponse.json();
+        const geojson=await boundaryResponse.json();
+        locations=Object.values(data.locations||{});
+        if(!locations.length)throw new Error("El archivo de previsiones no contiene localidades.");
+        document.getElementById("updated").textContent="Datos actualizados: "+new Date(data.generated_at).toLocaleString("es-ES");
+        initMap(geojson);
+        updateControls();
+        loadAlerts();
+      }catch(error){
+        console.error(error);
+        document.getElementById("updated").textContent="Error al cargar los datos";
+        document.getElementById("mapStatus").textContent=error.message;
+        document.getElementById("summaryRows").innerHTML='<tr><td colspan="7" class="na">'+escapeHtml(error.message)+'</td></tr>';
+        renderAlerts(null);
+      }
+    }
+    document.querySelectorAll("[data-model]").forEach(button=>button.addEventListener("click",()=>{
+      currentModel=button.dataset.model;updateControls();
+    }));
+    document.querySelectorAll("[data-horizon]").forEach(button=>button.addEventListener("click",()=>{
+      if(button.disabled)return;currentHorizon=Number(button.dataset.horizon);updateControls();
+    }));
+    load();
+    // Los avisos tienen su propio refresco: no dependen de que se recargue el mapa.
+    setInterval(loadAlerts,5*60*1000);
+  </script>
+</body>
+</html>
