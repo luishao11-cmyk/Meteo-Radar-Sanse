@@ -3,6 +3,9 @@ name: Meteo Radar Sanse
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - fix/ecmwf-negative-precipitation
   schedule:
     - cron: "23 */3 * * *"
 
