@@ -74,7 +74,11 @@ const path = require("node:path");
         snowNoteVisible: !document.querySelector("#aromeNote")?.hidden,
         missingDataNoteVisible: !document.querySelector("#aromeDataNote")?.hidden,
         selectedHorizon: document.querySelector("[data-horizon].active")?.dataset.horizon,
-        mapStatus: document.querySelector("#mapStatus")?.textContent
+        mapStatus: document.querySelector("#mapStatus")?.textContent,
+        markerCount: document.querySelectorAll(".leaflet-marker-icon").length,
+        rowCount: document.querySelectorAll("#summaryRows tr").length,
+        missingRows: [...document.querySelectorAll("#summaryRows tr")].filter(row => row.innerText.includes("N/A")).length,
+        noteText: document.querySelector("#aromeNote")?.innerText
       }));
       await page.locator(".leaflet-marker-icon").first().click({ force: true });
       await page.waitForSelector("#locationOverlay:not([hidden])");
@@ -117,7 +121,7 @@ const path = require("node:path");
     console.log(JSON.stringify(report, null, 2));
     if (desktop.markers !== 9 || desktop.rows !== 9 || !horizon48?.includes("48 h") ||
         !horizon72?.includes("72 h") || arome.activeModel !== "arome" || arome.selectedHorizon !== "48" ||
-        !arome.horizon72Disabled || !arome.snowNoteVisible || !popup.includes("ARPEGE Europe") ||
+        !arome.horizon72Disabled || !arome.snowNoteVisible || arome.markerCount !== 9 || arome.rowCount !== 9 || arome.missingRows !== 0 || !arome.noteText?.includes("48 horas") || !popup.includes("ARPEGE Europe") ||
         !popup.includes("Temperatura máx.") || (typeof popupPersistent !== "undefined" && !popupPersistent) || (typeof popupCentered !== "undefined" && !popupCentered) || (typeof dragCheck !== "undefined" && !dragCheck) || desktop.alertCards < 1 ||
         !desktop.alertText.includes("ACTIVO") || !desktop.alertText.includes("AMARILLO") ||
         !alertChecks.expiredHidden || !alertChecks.upcomingMarked ||
