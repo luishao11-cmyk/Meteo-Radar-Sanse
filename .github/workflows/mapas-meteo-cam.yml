@@ -55,5 +55,17 @@ jobs:
             echo "No hay cambios en las previsiones."
           else
             git commit -m "Actualizar previsiones MAPAS METEO CAM"
-            git push origin HEAD:mapas-meteo-cam-fase1
+            # La rama puede recibir cambios de interfaz mientras se consultan los modelos.
+            # Rebasar el commit de datos sobre la última versión evita rechazos non-fast-forward.
+            for attempt in 1 2 3; do
+              git fetch origin mapas-meteo-cam-fase1
+              git rebase origin/mapas-meteo-cam-fase1
+              if git push origin HEAD:mapas-meteo-cam-fase1; then
+                exit 0
+              fi
+              echo "Push de datos reintentado ($attempt/3)."
+              sleep $((attempt * 3))
+            done
+            echo "No se pudieron guardar los datos MAPAS METEO CAM tras tres intentos."
+            exit 1
           fi
