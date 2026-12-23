@@ -53,6 +53,31 @@ DAILY_VARIABLES = [
 ]
 
 
+def normalize_ecmwf_precipitation(hourly: dict, daily: dict, model_name: str) -> None:
+    """Convierte a cero la precipitación negativa de ECMWF antes de publicar JSON."""
+    if model_name != MODELS["ecmwf"]:
+        return
+
+    def normalize(section: dict, fields: tuple[str, ...]) -> None:
+        for field in fields:
+            values = section.get(field)
+            if not isinstance(values, list):
+                continue
+            cleaned = []
+            for value in values:
+                if value is None or isinstance(value, bool):
+                    cleaned.append(value)
+                    continue
+                try:
+                    cleaned.append(0.0 if float(value) < 0 else value)
+                except (TypeError, ValueError):
+                    cleaned.append(value)
+            section[field] = cleaned
+
+    normalize(hourly, ("precipitation", "rain"))
+    normalize(daily, ("precipitation_sum",))
+
+
 # --------------------------------------------------
 # CONSULTA A OPEN-METEO
 # --------------------------------------------------
@@ -94,6 +119,10 @@ def get_model_forecast(model_name: str) -> dict:
                 raise ValueError("La respuesta no contiene horas válidas.")
             if not isinstance(result["daily"].get("time"), list) or not result["daily"]["time"]:
                 raise ValueError("La respuesta no contiene días válidos.")
+
+            normalize_ecmwf_precipitation(
+                result["hourly"], result["daily"], model_name
+            )
 
             return {
                 "status": "ok",
