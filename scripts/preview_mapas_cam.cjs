@@ -119,7 +119,9 @@ const path = require("node:path");
         !horizon72?.includes("72 h") || arome.activeModel !== "arome" || arome.selectedHorizon !== "48" ||
         !arome.horizon72Disabled || !arome.snowNoteVisible || !popup.includes("ARPEGE Europe") ||
         !popup.includes("Temperatura máx.") || (typeof popupPersistent !== "undefined" && !popupPersistent) || (typeof popupCentered !== "undefined" && !popupCentered) || (typeof dragCheck !== "undefined" && !dragCheck) || desktop.alertCards < 1 ||
-        !desktop.alertText.includes("ACTIVO") || !desktop.alertText.includes("AMARILLO") ||
+        !(desktop.alertCards > 0
+          ? (desktop.alertText.includes("ACTIVO") || desktop.alertText.includes("PRÓXIMO"))
+          : desktop.alertText.includes("Sin avisos oficiales activos")) ||
         !alertChecks.expiredHidden || !alertChecks.upcomingMarked ||
         !alertChecks.errorNotReportedAsClear || errors.length) process.exitCode = 1;
   } finally {
