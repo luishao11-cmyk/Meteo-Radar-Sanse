@@ -6,7 +6,8 @@ on:
     - cron: "41 */3 * * *"
   push:
     branches:
-      - mapas-meteo-cam-fase1
+      - main
+      - ensemble-sanse-fase1
     paths:
       - "meteo_mapas_cam.py"
       - "scripts/obtener_avisos_aemet_cam.py"
@@ -16,7 +17,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mapas-meteo-cam-datos
+  group: mapas-meteo-cam-datos-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -24,10 +25,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Descargar rama experimental
+      - name: Descargar la rama activa
         uses: actions/checkout@v4
         with:
-          ref: mapas-meteo-cam-fase1
+          ref: ${{ github.ref_name }}
 
       - name: Preparar Python
         uses: actions/setup-python@v5
@@ -54,5 +55,6 @@ jobs:
             echo "No hay cambios en las previsiones."
           else
             git commit -m "Actualizar previsiones MAPAS METEO CAM"
-            git push origin HEAD:mapas-meteo-cam-fase1
+            git pull --rebase origin "${{ github.ref_name }}"
+            git push origin HEAD:refs/heads/${{ github.ref_name }}
           fi
