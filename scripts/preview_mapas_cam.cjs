@@ -15,6 +15,24 @@ const path = require("node:path");
   page.on("requestfailed", request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText }));
 
   try {
+    await page.goto("http://127.0.0.1:8765/index.html", { waitUntil: "domcontentloaded" });
+    const homeLinks = await page.evaluate(() => ({
+      maps: document.querySelectorAll('a[href="./mapas-cam.html"]').length,
+      ensembles: document.querySelectorAll('a[href="./ensembles.html"]').length
+    }));
+    const ensembleResponse = await page.request.get("http://127.0.0.1:8765/data/ensemble.json");
+    const ensemblePayload = ensembleResponse.ok() ? await ensembleResponse.json() : null;
+    const ensembleChecks = {
+      httpOk: ensembleResponse.ok(),
+      models: Object.keys(ensemblePayload?.models || {}),
+      usableModels: Object.values(ensemblePayload?.models || {}).filter(model => ["ok", "stale"].includes(model.status)).length,
+      pageExists: (await page.request.get("http://127.0.0.1:8765/ensembles.html")).ok()
+    };
+    if (homeLinks.maps !== 1 || homeLinks.ensembles !== 1 || !ensembleChecks.httpOk ||
+        ensembleChecks.usableModels < 1 || !ensembleChecks.pageExists) {
+      throw new Error("La página principal no enlaza correctamente con MAPAS y Ensembles, o faltan sus datos.");
+    }
+
     await page.goto("http://127.0.0.1:8765/mapas-cam.html", { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(10000);
     await page.waitForSelector("#alerts .alert-card, #alerts .empty", { timeout: 10000 });
@@ -170,10 +188,10 @@ const path = require("node:path");
     await page.waitForTimeout(10000);
     await page.screenshot({ path: path.join(out, "mapas-cam-movil.png"), fullPage: true });
 
-    const report = { desktop, alertChecks, horizonIconChecks, realHorizonIcons, renderedMarkerChecks, horizon48, horizon72, arome, popup, popupPersistent: typeof popupPersistent !== "undefined" ? popupPersistent : null, popupCentered: typeof popupCentered !== "undefined" ? popupCentered : null, dragCheck: typeof dragCheck !== "undefined" ? dragCheck : null, pageErrors: errors, failedRequests };
+    const report = { homeLinks, ensembleChecks, desktop, alertChecks, horizonIconChecks, realHorizonIcons, renderedMarkerChecks, horizon48, horizon72, arome, popup, popupPersistent: typeof popupPersistent !== "undefined" ? popupPersistent : null, popupCentered: typeof popupCentered !== "undefined" ? popupCentered : null, dragCheck: typeof dragCheck !== "undefined" ? dragCheck : null, pageErrors: errors, failedRequests };
     fs.writeFileSync(path.join(out, "resultado-preview.json"), JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report, null, 2));
-    if (desktop.markers !== 9 || desktop.rows !== 9 || !horizon48?.includes("48 h") ||
+    if (homeLinks.maps !== 1 || homeLinks.ensembles !== 1 || !ensembleChecks.httpOk || ensembleChecks.usableModels < 1 || !ensembleChecks.pageExists || desktop.markers !== 9 || desktop.rows !== 9 || !horizon48?.includes("48 h") ||
         !horizon72?.includes("72 h") || arome.activeModel !== "ecmwf" ||
         !arome.buttonDisabled || !arome.coverageNoteVisible || arome.activeModel !== "ecmwf" || !popup.includes("Periodo:") ||
         !popup.includes("Temperatura máx.") || (typeof popupPersistent !== "undefined" && !popupPersistent) || (typeof popupCentered !== "undefined" && !popupCentered) || (typeof dragCheck !== "undefined" && !dragCheck) ||
