@@ -1,7 +1,7 @@
 {
   "project": "MAPAS METEO CAM",
   "version": "1.0",
-  "generated_at": "2026-12-23T23:07:16.726156+00:00",
+  "generated_at": "2026-12-23T23:07:37.966863+00:00",
   "timezone": "Europe/Madrid",
   "horizons_hours": [
     24,
@@ -20,7 +20,7 @@
         "ecmwf": {
           "status": "ok",
           "model": "ecmwf_ifs025",
-          "retrieved_at": "2026-12-23T23:07:16.625746+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.828080+00:00",
           "returned_coordinates": {
             "latitude": 40.5,
             "longitude": -3.75,
@@ -1275,7 +1275,7 @@
         "gfs": {
           "status": "ok",
           "model": "gfs_seamless",
-          "retrieved_at": "2026-12-23T23:07:16.623106+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.829667+00:00",
           "returned_coordinates": {
             "latitude": 40.592255,
             "longitude": -3.6328125,
@@ -2530,7 +2530,7 @@
         "arome": {
           "status": "ok",
           "model": "meteofrance_arome_france_hd",
-          "retrieved_at": "2026-12-23T23:07:16.624240+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.826589+00:00",
           "returned_coordinates": {
             "latitude": 40.55,
             "longitude": -3.63,
@@ -3232,7 +3232,7 @@
         "status": "ok",
         "model": "meteofrance_arpege_europe",
         "role": "snow_only_for_arome",
-        "retrieved_at": "2026-12-23T23:07:16.624728+00:00",
+        "retrieved_at": "2026-12-23T23:07:37.830499+00:00",
         "returned_coordinates": {
           "latitude": 40.5,
           "longitude": -3.6000004,
@@ -3470,7 +3470,7 @@
         "ecmwf": {
           "status": "ok",
           "model": "ecmwf_ifs025",
-          "retrieved_at": "2026-12-23T23:07:16.636815+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.843230+00:00",
           "returned_coordinates": {
             "latitude": 40.25,
             "longitude": -3.75,
@@ -4725,7 +4725,7 @@
         "gfs": {
           "status": "ok",
           "model": "gfs_seamless",
-          "retrieved_at": "2026-12-23T23:07:16.638353+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.844645+00:00",
           "returned_coordinates": {
             "latitude": 40.2408,
             "longitude": -3.6328125,
@@ -5980,7 +5980,7 @@
         "arome": {
           "status": "ok",
           "model": "meteofrance_arome_france_hd",
-          "retrieved_at": "2026-12-23T23:07:16.639451+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.846086+00:00",
           "returned_coordinates": {
             "latitude": 40.19,
             "longitude": -3.6800003,
@@ -6682,7 +6682,7 @@
         "status": "ok",
         "model": "meteofrance_arpege_europe",
         "role": "snow_only_for_arome",
-        "retrieved_at": "2026-12-23T23:07:16.637643+00:00",
+        "retrieved_at": "2026-12-23T23:07:37.847149+00:00",
         "returned_coordinates": {
           "latitude": 40.2,
           "longitude": -3.6999989,
@@ -6920,7 +6920,7 @@
         "ecmwf": {
           "status": "ok",
           "model": "ecmwf_ifs025",
-          "retrieved_at": "2026-12-23T23:07:16.650246+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.860083+00:00",
           "returned_coordinates": {
             "latitude": 40.5,
             "longitude": -3.75,
@@ -8175,7 +8175,7 @@
         "gfs": {
           "status": "ok",
           "model": "gfs_seamless",
-          "retrieved_at": "2026-12-23T23:07:16.651611+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.861372+00:00",
           "returned_coordinates": {
             "latitude": 40.475113,
             "longitude": -3.6328125,
@@ -9430,7 +9430,7 @@
         "arome": {
           "status": "ok",
           "model": "meteofrance_arome_france_hd",
-          "retrieved_at": "2026-12-23T23:07:16.652723+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.862610+00:00",
           "returned_coordinates": {
             "latitude": 40.47,
             "longitude": -3.6400003,
@@ -10132,7 +10132,7 @@
         "status": "ok",
         "model": "meteofrance_arpege_europe",
         "role": "snow_only_for_arome",
-        "retrieved_at": "2026-12-23T23:07:16.652079+00:00",
+        "retrieved_at": "2026-12-23T23:07:37.863674+00:00",
         "returned_coordinates": {
           "latitude": 40.5,
           "longitude": -3.6000004,
@@ -10370,7 +10370,7 @@
         "ecmwf": {
           "status": "ok",
           "model": "ecmwf_ifs025",
-          "retrieved_at": "2026-12-23T23:07:16.661502+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.876870+00:00",
           "returned_coordinates": {
             "latitude": 40.0,
             "longitude": -3.5,
@@ -11625,7 +11625,7 @@
         "gfs": {
           "status": "ok",
           "model": "gfs_seamless",
-          "retrieved_at": "2026-12-23T23:07:16.663612+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.878227+00:00",
           "returned_coordinates": {
             "latitude": 40.006516,
             "longitude": -3.6328125,
@@ -12880,7 +12880,7 @@
         "arome": {
           "status": "ok",
           "model": "meteofrance_arome_france_hd",
-          "retrieved_at": "2026-12-23T23:07:16.664805+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.879385+00:00",
           "returned_coordinates": {
             "latitude": 40.03,
             "longitude": -3.6000004,
@@ -13582,7 +13582,7 @@
         "status": "ok",
         "model": "meteofrance_arpege_europe",
         "role": "snow_only_for_arome",
-        "retrieved_at": "2026-12-23T23:07:16.664109+00:00",
+        "retrieved_at": "2026-12-23T23:07:37.880409+00:00",
         "returned_coordinates": {
           "latitude": 40.0,
           "longitude": -3.6000004,
@@ -13820,7 +13820,7 @@
         "ecmwf": {
           "status": "ok",
           "model": "ecmwf_ifs025",
-          "retrieved_at": "2026-12-23T23:07:16.672443+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.893428+00:00",
           "returned_coordinates": {
             "latitude": 40.5,
             "longitude": -3.25,
@@ -15075,7 +15075,7 @@
         "gfs": {
           "status": "ok",
           "model": "gfs_seamless",
-          "retrieved_at": "2026-12-23T23:07:16.675270+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.895005+00:00",
           "returned_coordinates": {
             "latitude": 40.475113,
             "longitude": -3.3984375,
@@ -16330,7 +16330,7 @@
         "arome": {
           "status": "ok",
           "model": "meteofrance_arome_france_hd",
-          "retrieved_at": "2026-12-23T23:07:16.676056+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.896567+00:00",
           "returned_coordinates": {
             "latitude": 40.48,
             "longitude": -3.37,
@@ -17032,7 +17032,7 @@
         "status": "ok",
         "model": "meteofrance_arpege_europe",
         "role": "snow_only_for_arome",
-        "retrieved_at": "2026-12-23T23:07:16.676469+00:00",
+        "retrieved_at": "2026-12-23T23:07:37.897728+00:00",
         "returned_coordinates": {
           "latitude": 40.5,
           "longitude": -3.3999996,
@@ -17270,7 +17270,7 @@
         "ecmwf": {
           "status": "ok",
           "model": "ecmwf_ifs025",
-          "retrieved_at": "2026-12-23T23:07:16.683506+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.910044+00:00",
           "returned_coordinates": {
             "latitude": 40.75,
             "longitude": -4.0,
@@ -18525,7 +18525,7 @@
         "gfs": {
           "status": "ok",
           "model": "gfs_seamless",
-          "retrieved_at": "2026-12-23T23:07:16.687829+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.912051+00:00",
           "returned_coordinates": {
             "latitude": 40.592255,
             "longitude": -3.984375,
@@ -19780,7 +19780,7 @@
         "arome": {
           "status": "ok",
           "model": "meteofrance_arome_france_hd",
-          "retrieved_at": "2026-12-23T23:07:16.688290+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.913535+00:00",
           "returned_coordinates": {
             "latitude": 40.64,
             "longitude": -4.03,
@@ -20482,7 +20482,7 @@
         "status": "ok",
         "model": "meteofrance_arpege_europe",
         "role": "snow_only_for_arome",
-        "retrieved_at": "2026-12-23T23:07:16.688620+00:00",
+        "retrieved_at": "2026-12-23T23:07:37.914837+00:00",
         "returned_coordinates": {
           "latitude": 40.6,
           "longitude": -4.0,
@@ -20720,7 +20720,7 @@
         "ecmwf": {
           "status": "ok",
           "model": "ecmwf_ifs025",
-          "retrieved_at": "2026-12-23T23:07:16.694833+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.926742+00:00",
           "returned_coordinates": {
             "latitude": 41.0,
             "longitude": -4.0,
@@ -21975,7 +21975,7 @@
         "gfs": {
           "status": "ok",
           "model": "gfs_seamless",
-          "retrieved_at": "2026-12-23T23:07:16.699684+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.929369+00:00",
           "returned_coordinates": {
             "latitude": 40.94371,
             "longitude": -3.8671875,
@@ -23230,7 +23230,7 @@
         "arome": {
           "status": "ok",
           "model": "meteofrance_arome_france_hd",
-          "retrieved_at": "2026-12-23T23:07:16.700331+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.930916+00:00",
           "returned_coordinates": {
             "latitude": 40.9,
             "longitude": -3.88,
@@ -23932,7 +23932,7 @@
         "status": "ok",
         "model": "meteofrance_arpege_europe",
         "role": "snow_only_for_arome",
-        "retrieved_at": "2026-12-23T23:07:16.701662+00:00",
+        "retrieved_at": "2026-12-23T23:07:37.932190+00:00",
         "returned_coordinates": {
           "latitude": 40.9,
           "longitude": -3.8999996,
@@ -24170,7 +24170,7 @@
         "ecmwf": {
           "status": "ok",
           "model": "ecmwf_ifs025",
-          "retrieved_at": "2026-12-23T23:07:16.705809+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.943588+00:00",
           "returned_coordinates": {
             "latitude": 40.75,
             "longitude": -4.0,
@@ -25425,7 +25425,7 @@
         "gfs": {
           "status": "ok",
           "model": "gfs_seamless",
-          "retrieved_at": "2026-12-23T23:07:16.711695+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.946654+00:00",
           "returned_coordinates": {
             "latitude": 40.709396,
             "longitude": -4.1015625,
@@ -26680,7 +26680,7 @@
         "arome": {
           "status": "ok",
           "model": "meteofrance_arome_france_hd",
-          "retrieved_at": "2026-12-23T23:07:16.712181+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.948116+00:00",
           "returned_coordinates": {
             "latitude": 40.74,
             "longitude": -4.06,
@@ -27382,7 +27382,7 @@
         "status": "ok",
         "model": "meteofrance_arpege_europe",
         "role": "snow_only_for_arome",
-        "retrieved_at": "2026-12-23T23:07:16.713005+00:00",
+        "retrieved_at": "2026-12-23T23:07:37.949495+00:00",
         "returned_coordinates": {
           "latitude": 40.7,
           "longitude": -4.1000004,
@@ -27620,7 +27620,7 @@
         "ecmwf": {
           "status": "ok",
           "model": "ecmwf_ifs025",
-          "retrieved_at": "2026-12-23T23:07:16.717900+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.960160+00:00",
           "returned_coordinates": {
             "latitude": 41.25,
             "longitude": -3.5,
@@ -28875,7 +28875,7 @@
         "gfs": {
           "status": "ok",
           "model": "gfs_seamless",
-          "retrieved_at": "2026-12-23T23:07:16.725885+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.963948+00:00",
           "returned_coordinates": {
             "latitude": 41.177994,
             "longitude": -3.6328125,
@@ -30130,7 +30130,7 @@
         "arome": {
           "status": "ok",
           "model": "meteofrance_arome_france_hd",
-          "retrieved_at": "2026-12-23T23:07:16.723982+00:00",
+          "retrieved_at": "2026-12-23T23:07:37.964740+00:00",
           "returned_coordinates": {
             "latitude": 41.13,
             "longitude": -3.58,
@@ -30832,7 +30832,7 @@
         "status": "ok",
         "model": "meteofrance_arpege_europe",
         "role": "snow_only_for_arome",
-        "retrieved_at": "2026-12-23T23:07:16.725274+00:00",
+        "retrieved_at": "2026-12-23T23:07:37.966448+00:00",
         "returned_coordinates": {
           "latitude": 41.1,
           "longitude": -3.6000004,
