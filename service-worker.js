@@ -1,9 +1,10 @@
 "use strict";
 
-const CACHE_NAME = "meteo-radar-sanse-v3";
+const CACHE_NAME = "meteo-radar-sanse-v4";
 const APP_SHELL = [
   "./",
   "./index.html",
+  "./ensembles.html",
   "./mapas-cam.html",
   "./manifest.webmanifest",
   "./icons/icon.svg",
@@ -11,15 +12,18 @@ const APP_SHELL = [
   "./icons/icon-512.png",
   "./data/mapas_cam_limite_oficial.geojson",
   "./data/mapas_cam.json",
-  "./data/avisos_aemet_cam.json"
+  "./data/avisos_aemet_cam.json",
+  "./data/ensemble.json"
 ];
 
 const scopeURL = new URL(self.registration.scope);
 const radarURL = new URL("./data/radar.json", scopeURL);
+const ensembleURL = new URL("./data/ensemble.json", scopeURL);
 const mapsURL = new URL("./data/mapas_cam.json", scopeURL);
 const alertsURL = new URL("./data/avisos_aemet_cam.json", scopeURL);
 const boundaryURL = new URL("./data/mapas_cam_limite_oficial.geojson", scopeURL);
 const indexURL = new URL("./index.html", scopeURL);
+const ensemblesPageURL = new URL("./ensembles.html", scopeURL);
 const mapsPageURL = new URL("./mapas-cam.html", scopeURL);
 
 self.addEventListener("install", event => {
@@ -71,11 +75,16 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  if (url.pathname === mapsURL.pathname || url.pathname === alertsURL.pathname) {
-    const stableURL = url.pathname === mapsURL.pathname ? mapsURL : alertsURL;
+  if (
+    url.pathname === ensembleURL.pathname ||
+    url.pathname === mapsURL.pathname ||
+    url.pathname === alertsURL.pathname
+  ) {
+    const stableURL = url.pathname === ensembleURL.pathname ? ensembleURL :
+      (url.pathname === mapsURL.pathname ? mapsURL : alertsURL);
     event.respondWith(networkFirst(
       request, stableURL,
-      "No hay datos MAPAS METEO CAM guardados para consultar sin conexión."
+      "No hay datos meteorológicos guardados para consultar sin conexión."
     ));
     return;
   }
@@ -97,7 +106,9 @@ self.addEventListener("fetch", event => {
     const pageURL = (
       url.pathname === scopeURL.pathname || url.pathname === indexURL.pathname
     ) ? indexURL : (
-      url.pathname === mapsPageURL.pathname ? mapsPageURL : null
+      url.pathname === ensemblesPageURL.pathname ? ensemblesPageURL : (
+        url.pathname === mapsPageURL.pathname ? mapsPageURL : null
+      )
     );
 
     event.respondWith(
