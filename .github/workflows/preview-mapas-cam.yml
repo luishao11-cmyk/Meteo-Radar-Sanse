@@ -1,0 +1,55 @@
+name: Validar interfaz MAPAS METEO CAM
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - integracion-mapas-cam-main
+    paths:
+      - "index.html"
+      - "ensembles.html"
+      - "service-worker.js"
+      - "data/ensemble.json"
+      - "mapas-cam.html"
+      - "data/mapas_cam.json"
+      - "data/mapas_cam_limite_oficial.geojson"
+      - "data/avisos_aemet_cam.json"
+      - "scripts/preview_mapas_cam.cjs"
+      - ".github/workflows/preview-mapas-cam.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validar-interfaz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Descargar la rama activa
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Instalar Playwright y Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Servir la aplicación
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/mapas-cam-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/mapas-cam.html > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/mapas-cam-server.log
+          exit 1
+
+      - name: Comprobar escritorio, móvil, modelos y horizontes
+        run: node scripts/preview_mapas_cam.cjs
