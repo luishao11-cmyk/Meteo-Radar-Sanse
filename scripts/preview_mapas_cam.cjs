@@ -70,7 +70,10 @@ const path = require("node:path");
         result[model] = {};
         for (const horizon of [24, 48, 72]) {
           const values = locations.map(location => summarize(location, model, horizon))
-            .filter(Boolean).map(summary => summary.weatherCode);
+            .filter(Boolean).map(summary => ({
+              icon: summary.icon, condition: summary.condition,
+              weatherCode: summary.weatherCode, dataHours: summary.dataHours
+            }));
           result[model][horizon] = values;
         }
       }
