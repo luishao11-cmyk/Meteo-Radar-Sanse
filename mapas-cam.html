@@ -138,7 +138,7 @@
           <span class="control-label">Modelo</span>
           <button class="choice active" data-model="ecmwf"><i class="model-dot ecmwf"></i>ECMWF · EUROPEO</button>
           <button class="choice" data-model="gfs"><i class="model-dot gfs"></i>GFS</button>
-          <button class="choice" data-model="arome" disabled title="AROME France HD no cubre la Comunidad de Madrid"><i class="model-dot arome"></i>AROME* · N/D CAM</button>
+          <button class="choice" data-model="arome" title="AROME France HD · previsión disponible hasta 48 horas"><i class="model-dot arome"></i>AROME*</button>
         </div>
         <div class="control-group" role="group" aria-label="Seleccionar horizonte">
           <span class="control-label">Horizonte</span>
@@ -165,7 +165,7 @@
         <span>Los puntos muestran datos de cada localidad; no se interpola entre ellos.</span>
       </div>
       <div class="map-note" id="horizonNote">El símbolo resume el fenómeno más relevante del periodo (o la nubosidad media si no hay precipitación); las cifras resumen el mismo intervalo.</div>
-      <div class="arome-note" id="aromeNote">AROME France HD no cubre las nueve localidades de este visor: la Comunidad de Madrid queda fuera de su dominio operativo. Se desactiva para no presentar datos de otro modelo como si fueran AROME HD.</div>
+      <div class="arome-note" id="aromeNote">AROME France HD disponible en las nueve localidades del visor. Horizonte de 48 horas; a 72 horas no hay datos. La nieve se consulta por separado en ARPEGE Europe*.</div>
     </section>
 
     <section class="section">
@@ -313,7 +313,6 @@
       return index>=0?index:Math.max(0,times.length-1);
     }
     function summarize(location,model,hours){
-      if(model==="arome")return null; // Fuera del dominio AROME France HD en toda la CAM.
       const block=location.models?.[model];
       if(!block||!["ok","stale"].includes(block.status)||!block.hourly?.time?.length)return null;
       if(model==="arome"&&hours>48)return null;
@@ -394,7 +393,7 @@
       document.getElementById("summaryRows").innerHTML=rows.join("");
       document.getElementById("tableHint").textContent=MODEL_LABELS[currentModel]+" · acumulados desde la primera hora disponible hasta "+currentHorizon+" h";
       document.getElementById("aromeDataNote").hidden=true;
-      document.getElementById("aromeNote").hidden=false;
+      document.getElementById("aromeNote").hidden=currentModel!=="arome";
       document.getElementById("horizonNote").textContent=currentModel==="arome"?
         "AROME HD ofrece hasta 48 horas. A 72 h se muestra N/A; ARPEGE Europe no sustituye al resto de variables de AROME.":
         "Icono representativo del periodo completo: fenómeno más relevante o nubosidad media. No se rellenan horas ausentes.";
@@ -438,7 +437,7 @@
       if(currentModel==="arome"&&currentHorizon===72)document.getElementById("mapStatus").textContent="AROME HD: horizonte de 72 h no disponible";
     }
     function updateControls(){
-      if(currentModel==="arome")currentModel="ecmwf";
+      if(currentModel==="arome"&&currentHorizon>48)currentHorizon=48;
       document.querySelectorAll("[data-model]").forEach(b=>b.classList.toggle("active",b.dataset.model===currentModel));
       document.querySelectorAll("[data-horizon]").forEach(b=>b.classList.toggle("active",Number(b.dataset.horizon)===currentHorizon));
       const arome72=document.querySelector('[data-horizon="72"]');
