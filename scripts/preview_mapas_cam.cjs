@@ -54,27 +54,25 @@ const path = require("node:path");
     // Regresión específica: el icono debe representar el fenómeno predominante
     // de cada ventana, no arrastrar el fenómeno más intenso de las primeras horas.
     const horizonIconChecks = await page.evaluate(() => {
-      const first24 = [...Array(13).fill(51), ...Array(11).fill(3)];
-      const first48 = [...first24, ...Array(24).fill(0)];
-      const first72 = [...first48, ...Array(24).fill(71)];
-      const codes = [first24, first48, first72].map(values => mostRepresentativeWeatherCode(values));
       const times = Array.from({length:72}, (_,i) => new Date(Date.UTC(2026,0,1,i)).toISOString().slice(0,16));
       const block = {hourly:{
-        time:times, weather_code:Array(72).fill(null),
-        precipitation:[...Array(13).fill(0.2),...Array(59).fill(0)],
-        rain:Array(72).fill(null), cloud_cover:[...Array(13).fill(null),...Array(11).fill(90),...Array(48).fill(0)],
-        temperature_2m:Array(72).fill(5)
+        time:times,
+        weather_code:Array.from({length:72},(_,i)=>i===23?61:(i===47?0:(i===71?71:0))),
+        precipitation:Array(72).fill(0), rain:Array(72).fill(0),
+        cloud_cover:Array(72).fill(0), temperature_2m:Array(72).fill(5)
       }};
-      const snow = {hourly:{time:times,snowfall:[...Array(48).fill(0),...Array(24).fill(0.2)]}};
-      const aromeFallback = [24,48,72].map(hours => weatherFor(block,snow,0,hours)[0]);
+      const snow = {hourly:{time:times,snowfall:Array(72).fill(0)}};
+      const icons = [24,48,72].map(hours=>weatherFor(block,snow,0,hours)[0]);
+      const aromeBlock={hourly:{time:times,weather_code:Array(72).fill(null),
+        precipitation:Array(72).fill(0),rain:Array(72).fill(null),cloud_cover:Array(72).fill(null)}};
+      const aromeNoSky=weatherFor(aromeBlock,snow,0,48);
       return {
-        codes,
-        expected: [51, 0, 71],
-        changesAcrossHorizons: new Set(codes).size === 3,
-        aromeFallback,
-        aromeFallbackChanges: new Set(aromeFallback).size === 3,
-        passed: codes[0] === 51 && codes[1] === 0 && codes[2] === 71 &&
-          aromeFallback[0] === "🌧️" && aromeFallback[1] === "☀️" && aromeFallback[2] === "🌨️"
+        icons,
+        expected:["🌧️","☀️","🌨️"],
+        changesAcrossHorizons:new Set(icons).size===3,
+        aromeNoSky,
+        aromeMarkedUnavailable:aromeNoSky[0]==="❔",
+        passed:icons[0]==="🌧️"&&icons[1]==="☀️"&&icons[2]==="🌨️"&&aromeNoSky[0]==="❔"
       };
     });
     const realHorizonIcons = await page.evaluate(() => {
@@ -107,17 +105,13 @@ const path = require("node:path");
 
     let arome = {}, popup = "";
 
+    const arome = await page.evaluate(() => ({
+      buttonDisabled: document.querySelector('[data-model="arome"]')?.disabled,
+      buttonText: document.querySelector('[data-model="arome"]')?.textContent,
+      coverageNoteVisible: !document.querySelector("#aromeNote")?.hidden,
+      activeModel: document.querySelector("[data-model].active")?.dataset.model
+    }));
     if (desktop.markers === 9) {
-      await page.locator('[data-model="arome"]').click();
-      await page.waitForTimeout(300);
-      arome = await page.evaluate(() => ({
-        activeModel: document.querySelector("[data-model].active")?.dataset.model,
-        horizon72Disabled: document.querySelector('[data-horizon="72"]')?.disabled,
-        snowNoteVisible: !document.querySelector("#aromeNote")?.hidden,
-        missingDataNoteVisible: !document.querySelector("#aromeDataNote")?.hidden,
-        selectedHorizon: document.querySelector("[data-horizon].active")?.dataset.horizon,
-        mapStatus: document.querySelector("#mapStatus")?.textContent
-      }));
       await page.locator(".leaflet-marker-icon").first().click({ force: true });
       await page.waitForSelector("#locationOverlay:not([hidden])");
       popup = await page.locator("#locationCardContent").innerText();
@@ -146,7 +140,7 @@ const path = require("node:path");
         const after=map.getCenter();
         return Math.abs(before.lat-after.lat)>0.001 || Math.abs(before.lng-after.lng)>0.001;
       },beforeDrag);
-      await page.screenshot({ path: path.join(out, "mapas-cam-arome.png"), fullPage: true });
+      await page.screenshot({ path: path.join(out, "mapas-cam-modelo.png"), fullPage: true });
     }
 
     await page.setViewportSize({ width: 390, height: 844 });
@@ -158,8 +152,8 @@ const path = require("node:path");
     fs.writeFileSync(path.join(out, "resultado-preview.json"), JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report, null, 2));
     if (desktop.markers !== 9 || desktop.rows !== 9 || !horizon48?.includes("48 h") ||
-        !horizon72?.includes("72 h") || arome.activeModel !== "arome" || arome.selectedHorizon !== "48" ||
-        !arome.horizon72Disabled || !arome.snowNoteVisible || !popup.includes("ARPEGE Europe") ||
+        !horizon72?.includes("72 h") || arome.activeModel !== "ecmwf" ||
+        !arome.buttonDisabled || !arome.coverageNoteVisible || arome.activeModel !== "ecmwf" || !popup.includes("Periodo:") ||
         !popup.includes("Temperatura máx.") || (typeof popupPersistent !== "undefined" && !popupPersistent) || (typeof popupCentered !== "undefined" && !popupCentered) || (typeof dragCheck !== "undefined" && !dragCheck) ||
         !(desktop.alertCards > 0
           ? (desktop.alertText.includes("ACTIVO") || desktop.alertText.includes("PRÓXIMO"))

@@ -138,7 +138,7 @@
           <span class="control-label">Modelo</span>
           <button class="choice active" data-model="ecmwf"><i class="model-dot ecmwf"></i>ECMWF · EUROPEO</button>
           <button class="choice" data-model="gfs"><i class="model-dot gfs"></i>GFS</button>
-          <button class="choice" data-model="arome"><i class="model-dot arome"></i>AROME*</button>
+          <button class="choice" data-model="arome" disabled title="AROME France HD no cubre la Comunidad de Madrid"><i class="model-dot arome"></i>AROME* · N/D CAM</button>
         </div>
         <div class="control-group" role="group" aria-label="Seleccionar horizonte">
           <span class="control-label">Horizonte</span>
@@ -164,8 +164,8 @@
         <span><i style="background:#a78bfa"></i>AROME HD</span>
         <span>Los puntos muestran datos de cada localidad; no se interpola entre ellos.</span>
       </div>
-      <div class="map-note" id="horizonNote">24 horas desde la primera hora de previsión disponible.</div>
-      <div class="arome-note" id="aromeNote" hidden>* El dato marcado corresponde únicamente a nieve: se utiliza ARPEGE Europe (Météo-France, resolución aproximada 11 km) porque AROME HD no proporciona ese dato. El resto de datos de AROME sigue siendo AROME HD.</div>
+      <div class="map-note" id="horizonNote">El símbolo representa el estado previsto en la última hora del horizonte seleccionado; las cifras resumen el periodo completo.</div>
+      <div class="arome-note" id="aromeNote">AROME France HD no cubre las nueve localidades de este visor: la Comunidad de Madrid queda fuera de su dominio operativo. Se desactiva para no presentar datos de otro modelo como si fueran AROME HD.</div>
     </section>
 
     <section class="section">
@@ -176,7 +176,7 @@
           <tbody id="summaryRows"><tr><td colspan="7">Cargando datos…</td></tr></tbody>
         </table>
       </div>
-      <div class="arome-note" id="aromeDataNote" hidden>AROME HD no ha proporcionado código meteorológico, lluvia separada ni nubosidad en esta consulta. Se conserva la precipitación total disponible y los campos ausentes se muestran como N/D; el símbolo es orientativo cuando no existe código meteorológico.</div>
+      <div class="arome-note" id="aromeDataNote" hidden></div>
     </section>
 
     <section class="section">
@@ -244,50 +244,35 @@
       }
       return values.slice(sourceStart,sourceStart+hours);
     }
-    function mostRepresentativeWeatherCode(values){
-      const codes=(Array.isArray(values)?values:[]).filter(valid).map(Number);
-      if(!codes.length)return null;
-      // El icono representa el estado predominante del periodo, no el peor
-      // fenómeno aislado. En empate se prioriza el fenómeno de mayor impacto.
-      const counts=new Map();
-      for(const code of codes)counts.set(code,(counts.get(code)||0)+1);
-      return [...counts.entries()].sort((a,b)=>
-        (b[1]-a[1]) || (weatherRank(b[0])-weatherRank(a[0])) || (a[0]-b[0])
-      )[0][0];
+    function weatherCodeAtHorizonEnd(values,startIndex,hours){
+      const endIndex=Math.min(startIndex+hours,values.length)-1;
+      if(endIndex<startIndex||!valid(values[endIndex]))return null;
+      return Number(values[endIndex]);
     }
     function weatherFor(block,snow,startIndex,hours){
       const h=block?.hourly||{};
-      // El icono debe resumir exactamente la misma ventana temporal que temperaturas,
-      // precipitación, viento y nieve; nunca las primeras N horas del archivo.
-      const codes=hourlyWindow(h,"weather_code",h.time,startIndex,hours);
-      const code=mostRepresentativeWeatherCode(codes);
-      if(code!==null)return WEATHER[code]||["🌡️","Sin descripción"];
-      // Algunos productos AROME HD no incluyen weather_code. En ese caso
-      // derivamos un código horario con las variables disponibles y calculamos
-      // el predominante en la ventana; no usamos el acumulado total (que arrastra
-      // un episodio breve de lluvia a los horizontes de 48/72 h).
-      const precipValues=hourlyWindow(h,"precipitation",h.time,startIndex,hours);
-      const rainValues=hourlyWindow(h,"rain",h.time,startIndex,hours);
-      const snowValues=hourlyWindow(snow?.hourly,"snowfall",h.time,startIndex,hours);
-      const cloudValues=hourlyWindow(h,"cloud_cover",h.time,startIndex,hours);
-      const tempValues=hourlyWindow(h,"temperature_2m",h.time,startIndex,hours);
-      const derivedCodes=precipValues.map((value,index)=>{
-        const snowValue=snowValues[index];
-        const rainValue=valid(rainValues[index])?Number(rainValues[index]):(valid(value)?Number(value):null);
-        const cloudValue=cloudValues[index];
-        if(valid(snowValue)&&Number(snowValue)>0.05)return 71;
-        if(valid(rainValue)&&rainValue>0.1)return 61;
-        if(valid(cloudValue)){
-          const cloud=Number(cloudValue);
-          return cloud>=85?3:cloud>=55?2:cloud>=20?1:0;
-        }
-        return null;
-      }).filter(valid);
-      const derivedCode=mostRepresentativeWeatherCode(derivedCodes);
-      if(derivedCode!==null)return WEATHER[derivedCode]||["🌡️","Tiempo estimado con variables disponibles"];
-      const temp=average(tempValues);
-      if(valid(temp)&&temp<=0)return ["🥶","Temperatura bajo cero"];
-      return ["🌡️","Sin código meteorológico disponible"];
+      const endIndex=Math.min(startIndex+hours,(h.time||[]).length)-1;
+      if(endIndex<startIndex)return ["❔","Sin datos para el horizonte"];
+      const code=weatherCodeAtHorizonEnd(h.weather_code||[],endIndex,1);
+      if(code!==null)return WEATHER[code]||["❔","Código meteorológico no reconocido"];
+
+      // AROME HD no aporta siempre código WMO ni nubosidad. Solo mostramos
+      // lluvia/nieve si hay un dato positivo en la hora final; cero precipitación
+      // no equivale a cielo despejado.
+      const one=(source,key)=>hourlyWindow(source,key,h.time,endIndex,1)[0];
+      const snowValue=one(snow?.hourly,"snowfall");
+      const rainValue=one(h,"rain");
+      const precipValue=one(h,"precipitation");
+      const cloudValue=one(h,"cloud_cover");
+      if(valid(snowValue)&&Number(snowValue)>0.05)return ["🌨️","Nieve prevista al final del horizonte · ARPEGE Europe"];
+      if(valid(rainValue)&&Number(rainValue)>0.1)return ["🌧️","Lluvia prevista al final del horizonte"];
+      if(valid(precipValue)&&Number(precipValue)>0.1)return ["🌧️","Precipitación prevista al final del horizonte"];
+      if(valid(cloudValue)){
+        const cloud=Number(cloudValue);
+        const derived=cloud>=85?3:cloud>=55?2:cloud>=20?1:0;
+        return WEATHER[derived];
+      }
+      return ["❔","Estado del cielo no disponible en este modelo"];
     }
     function forecastStartIndex(times){
       const localNow=new Intl.DateTimeFormat("sv-SE",{
@@ -298,6 +283,7 @@
       return index>=0?index:Math.max(0,times.length-1);
     }
     function summarize(location,model,hours){
+      if(model==="arome")return null; // Fuera del dominio AROME France HD en toda la CAM.
       const block=location.models?.[model];
       if(!block||!["ok","stale"].includes(block.status)||!block.hourly?.time?.length)return null;
       if(model==="arome"&&hours>48)return null;
@@ -327,7 +313,7 @@
         direction:valid(direction[peakIndex])?Number(direction[peakIndex]):null,
         humidity:average(slice("relative_humidity_2m")),
         cloud:average(slice("cloud_cover")),
-        weatherCode:mostRepresentativeWeatherCode(codes),
+        weatherCode:weatherCodeAtHorizonEnd(codes,0,hours),
         icon:condition[0],condition:condition[1],
         dataHours:Math.min(hours,h.time.length-startIndex)
       };
@@ -377,8 +363,8 @@
       }
       document.getElementById("summaryRows").innerHTML=rows.join("");
       document.getElementById("tableHint").textContent=MODEL_LABELS[currentModel]+" · acumulados desde la primera hora disponible hasta "+currentHorizon+" h";
-      document.getElementById("aromeDataNote").hidden=currentModel!=="arome";
-      document.getElementById("aromeNote").hidden=currentModel!=="arome";
+      document.getElementById("aromeDataNote").hidden=true;
+      document.getElementById("aromeNote").hidden=false;
       document.getElementById("horizonNote").textContent=currentModel==="arome"?
         "AROME HD ofrece hasta 48 horas. A 72 h se muestra N/A; ARPEGE Europe no sustituye al resto de variables de AROME.":
         "Resumen acumulado desde la primera hora de previsión disponible hasta "+currentHorizon+" horas. No se rellenan horas ausentes.";
@@ -422,7 +408,7 @@
       if(currentModel==="arome"&&currentHorizon===72)document.getElementById("mapStatus").textContent="AROME HD: horizonte de 72 h no disponible";
     }
     function updateControls(){
-      if(currentModel==="arome"&&currentHorizon===72)currentHorizon=48;
+      if(currentModel==="arome")currentModel="ecmwf";
       document.querySelectorAll("[data-model]").forEach(b=>b.classList.toggle("active",b.dataset.model===currentModel));
       document.querySelectorAll("[data-horizon]").forEach(b=>b.classList.toggle("active",Number(b.dataset.horizon)===currentHorizon));
       const arome72=document.querySelector('[data-horizon="72"]');
