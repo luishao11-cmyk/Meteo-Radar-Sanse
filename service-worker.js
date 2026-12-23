@@ -1,6 +1,6 @@
+"use strict";
 
-const CACHE_NAME = "meteo-radar-sanse-v4";
-
+const CACHE_NAME = "meteo-radar-sanse-v5";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -10,29 +10,21 @@ const APP_SHELL = [
   "./icons/icon.svg",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
-  "./data/mapas_cam.json",
   "./data/mapas_cam_limite_oficial.geojson",
-  "./data/avisos_aemet_cam.json"
+  "./data/mapas_cam.json",
+  "./data/avisos_aemet_cam.json",
+  "./data/ensemble.json"
 ];
 
 const scopeURL = new URL(self.registration.scope);
-const indexURL = new URL("./index.html", scopeURL);
-const ensemblesURL = new URL("./ensembles.html", scopeURL);
-const mapasURL = new URL("./mapas-cam.html", scopeURL);
 const radarURL = new URL("./data/radar.json", scopeURL);
-const ensembleDataURL = new URL("./data/ensemble.json", scopeURL);
-const mapasDataURL = new URL("./data/mapas_cam.json", scopeURL);
-const boundaryURL = new URL("./data/mapas_cam_limite_oficial.geojson", scopeURL);
+const ensembleURL = new URL("./data/ensemble.json", scopeURL);
+const mapsURL = new URL("./data/mapas_cam.json", scopeURL);
 const alertsURL = new URL("./data/avisos_aemet_cam.json", scopeURL);
-
-const indexRequest = new Request(indexURL.href);
-const ensemblesRequest = new Request(ensemblesURL.href);
-const mapasRequest = new Request(mapasURL.href);
-const radarRequest = new Request(radarURL.href);
-const ensembleDataRequest = new Request(ensembleDataURL.href);
-const mapasDataRequest = new Request(mapasDataURL.href);
-const boundaryRequest = new Request(boundaryURL.href);
-const alertsRequest = new Request(alertsURL.href);
+const boundaryURL = new URL("./data/mapas_cam_limite_oficial.geojson", scopeURL);
+const indexURL = new URL("./index.html", scopeURL);
+const ensemblesPageURL = new URL("./ensembles.html", scopeURL);
+const mapsPageURL = new URL("./mapas-cam.html", scopeURL);
 
 self.addEventListener("install", event => {
   event.waitUntil(
@@ -46,172 +38,102 @@ self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(
-        keys
-          .filter(key => key.startsWith("meteo-radar-sanse-") && key !== CACHE_NAME)
+        keys.filter(key => key.startsWith("meteo-radar-sanse-") && key !== CACHE_NAME)
           .map(key => caches.delete(key))
       ))
       .then(() => self.clients.claim())
   );
 });
 
+async function networkFirst(request, stableURL, fallbackMessage) {
+  const cache = await caches.open(CACHE_NAME);
+  try {
+    const response = await fetch(request);
+    if (response.ok) await cache.put(stableURL, response.clone());
+    return response;
+  } catch (error) {
+    const cached = await cache.match(stableURL);
+    return cached || new Response(fallbackMessage, {
+      status: 503,
+      headers: { "Content-Type": "text/plain; charset=utf-8" }
+    });
+  }
+}
+
 self.addEventListener("fetch", event => {
   const request = event.request;
-
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-
   if (url.origin !== self.location.origin) return;
 
-  // RADAR PRINCIPAL: red primero y caché como respaldo.
   if (url.pathname === radarURL.pathname) {
-    event.respondWith(
-      fetch(request).then(async response => {
-        if (response.ok) {
-          const cache = await caches.open(CACHE_NAME);
-          await cache.put(radarRequest, response.clone());
-        }
-
-        return response;
-      }).catch(async () => {
-        const cache = await caches.open(CACHE_NAME);
-        const cached = await cache.match(radarRequest);
-
-        return cached || new Response(
-          "No hay datos del radar guardados para consultar sin conexión.",
-          {
-            status: 503,
-            headers: {
-              "Content-Type": "text/plain; charset=utf-8"
-            }
-          }
-        );
-      })
-    );
-
+    event.respondWith(networkFirst(
+      request, radarURL,
+      "No hay datos del radar guardados para consultar sin conexión."
+    ));
     return;
   }
 
-  // ENSEMBLES: red primero y última versión guardada como respaldo.
-  if (url.pathname === ensembleDataURL.pathname) {
-    event.respondWith(
-      fetch(request).then(async response => {
-        if (response.ok) {
-          const cache = await caches.open(CACHE_NAME);
-          await cache.put(ensembleDataRequest, response.clone());
-        }
-
-        return response;
-      }).catch(async () => {
-        const cache = await caches.open(CACHE_NAME);
-        const cached = await cache.match(ensembleDataRequest);
-
-        return cached || new Response(
-          JSON.stringify({
-            error: "No hay datos de Ensembles guardados todavía."
-          }),
-          {
-            status: 503,
-            headers: {
-              "Content-Type": "application/json; charset=utf-8"
-            }
-          }
-        );
-      })
-    );
-
+  if (
+    url.pathname === ensembleURL.pathname ||
+    url.pathname === mapsURL.pathname ||
+    url.pathname === alertsURL.pathname
+  ) {
+    const stableURL = url.pathname === ensembleURL.pathname ? ensembleURL :
+      (url.pathname === mapsURL.pathname ? mapsURL : alertsURL);
+    event.respondWith(networkFirst(
+      request, stableURL,
+      "No hay datos meteorológicos guardados para consultar sin conexión."
+    ));
     return;
   }
 
-  // MAPAS METEO CAM: datos recientes primero y última versión guardada como respaldo.
-  if (url.pathname === mapasDataURL.pathname || url.pathname === alertsURL.pathname) {
-    const stableRequest = url.pathname === mapasDataURL.pathname ? mapasDataRequest : alertsRequest;
-    event.respondWith(
-      fetch(request).then(async response => {
-        if (response.ok) {
-          const cache = await caches.open(CACHE_NAME);
-          await cache.put(stableRequest, response.clone());
-        }
-        return response;
-      }).catch(async () => {
-        const cache = await caches.open(CACHE_NAME);
-        return (await cache.match(stableRequest)) || new Response(
-          "No hay datos MAPAS METEO CAM guardados para consultar sin conexión.",
-          { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } }
-        );
-      })
-    );
-    return;
-  }
-
-  // CONTORNO OFICIAL: recurso estático, caché primero.
   if (url.pathname === boundaryURL.pathname) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async cache => {
-        const cached = await cache.match(boundaryRequest);
+        const cached = await cache.match(boundaryURL);
         if (cached) return cached;
         const response = await fetch(request);
-        if (response.ok) await cache.put(boundaryRequest, response.clone());
+        if (response.ok) await cache.put(boundaryURL, response.clone());
         return response;
       })
     );
     return;
   }
 
-  // NAVEGACIÓN: cada página conserva su propia copia.
   if (request.mode === "navigate") {
-    let pageRequest = null;
-
-    if (
-      url.pathname === scopeURL.pathname ||
-      url.pathname === indexURL.pathname
-    ) {
-      pageRequest = indexRequest;
-    } else if (url.pathname === ensemblesURL.pathname) {
-      pageRequest = ensemblesRequest;
-    } else if (url.pathname === mapasURL.pathname) {
-      pageRequest = mapasRequest;
-    }
+    const pageURL = (
+      url.pathname === scopeURL.pathname || url.pathname === indexURL.pathname
+    ) ? indexURL : (
+      url.pathname === ensemblesPageURL.pathname ? ensemblesPageURL : (
+        url.pathname === mapsPageURL.pathname ? mapsPageURL : null
+      )
+    );
 
     event.respondWith(
       fetch(request).then(async response => {
-        if (response.ok && pageRequest) {
+        if (response.ok && pageURL) {
           const cache = await caches.open(CACHE_NAME);
-          await cache.put(pageRequest, response.clone());
+          await cache.put(pageURL, response.clone());
         }
-
         return response;
       }).catch(async () => {
-        if (pageRequest) {
-          const cache = await caches.open(CACHE_NAME);
-          const cached = await cache.match(pageRequest);
-
-          if (cached) return cached;
-        }
-
-        return new Response(
-          "Esta página no está disponible sin conexión.",
-          {
-            status: 503,
-            headers: {
-              "Content-Type": "text/plain; charset=utf-8"
-            }
-          }
-        );
+        const cache = await caches.open(CACHE_NAME);
+        const cached = pageURL ? await cache.match(pageURL) : null;
+        return cached || new Response("Esta página no está disponible sin conexión.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" }
+        });
       })
     );
-
     return;
   }
 
-  // RESTO DE RECURSOS LOCALES: caché primero.
   event.respondWith(
     caches.open(CACHE_NAME).then(async cache => {
       const cached = await cache.match(request);
-
-      if (cached) return cached;
-
-      return fetch(request);
+      return cached || fetch(request);
     })
   );
 });
