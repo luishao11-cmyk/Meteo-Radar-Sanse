@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - mapas-meteo-cam-fase1
+      - ensemble-sanse-fase1
     paths:
       - "mapas-cam.html"
       - "index.html"
@@ -24,7 +25,7 @@ jobs:
       - name: Descargar rama experimental
         uses: actions/checkout@v4
         with:
-          ref: mapas-meteo-cam-fase1
+          ref: ${{ github.ref }}
 
       - name: Preparar Node.js
         uses: actions/setup-node@v4
