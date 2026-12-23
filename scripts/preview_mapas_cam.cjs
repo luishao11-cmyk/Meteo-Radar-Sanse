@@ -74,7 +74,7 @@ const path = require("node:path");
         aromeFallback,
         aromeFallbackChanges: new Set(aromeFallback).size === 3,
         passed: codes[0] === 51 && codes[1] === 0 && codes[2] === 71 &&
-          aromeFallback[0] === "🌧️" && aromeFallback[1] === "☀️" && aromeFallback[2] === "❄️"
+          aromeFallback[0] === "🌧️" && aromeFallback[1] === "☀️" && aromeFallback[2] === "🌨️"
       };
     });
     const realHorizonIcons = await page.evaluate(() => {
