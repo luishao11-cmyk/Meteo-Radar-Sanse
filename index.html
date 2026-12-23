@@ -334,6 +334,24 @@
     const valid = v => v !== null && v !== undefined && Number.isFinite(Number(v));
     const fmt = (v, digits=1, suffix="") => valid(v) ? `${Number(v).toFixed(digits)}${suffix}` : "—";
     const get = (arr, i) => Array.isArray(arr) && i < arr.length ? arr[i] : null;
+    // Defensa de presentación: ECMWF nunca debe entregar negativos a gráficas
+    // ni acumulados, incluso si un JSON antiguo los contiene.
+    function normalizeEcmwfPrecipitation(data) {
+      const model=data?.models?.ecmwf;
+      if (!model) return data;
+      const normalizeSeries=(series, fields) => {
+        if (!series) return;
+        fields.forEach(field => {
+          if (!Array.isArray(series[field])) return;
+          series[field]=series[field].map(value =>
+            valid(value) && Number(value)<0 ? 0 : value
+          );
+        });
+      };
+      normalizeSeries(model.hourly, ["precipitation", "rain"]);
+      normalizeSeries(model.daily, ["precipitation_sum"]);
+      return data;
+    }
     const hourly = m => m && m.hourly && Array.isArray(m.hourly.time) ? m.hourly : null;
     const daily = m => m && m.daily && Array.isArray(m.daily.time) ? m.daily : null;
     // La nieve de AROME* procede solo de ARPEGE Europe. Nunca se recupera snowfall de AROME HD.
@@ -747,7 +765,7 @@ function renderAccumulationCharts(data, now) {
       try {
         const response=await fetch(DATA_URL,{cache:"no-store"});
         if(!response.ok) throw new Error(`No se pudo leer ${DATA_URL} (HTTP ${response.status}).`);
-        const data=await response.json();
+        const data=normalizeEcmwfPrecipitation(await response.json());
         if(!data || !data.models) throw new Error("El archivo JSON no tiene la estructura esperada.");
         if(!firstModelWithData(data,"hourly")) throw new Error("El JSON no contiene datos horarios utilizables en ningún modelo.");
         const loc=data.location||{};
