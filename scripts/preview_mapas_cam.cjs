@@ -105,7 +105,7 @@ const path = require("node:path");
 
     let arome = {}, popup = "";
 
-    const arome = await page.evaluate(() => ({
+    arome = await page.evaluate(() => ({
       buttonDisabled: document.querySelector('[data-model="arome"]')?.disabled,
       buttonText: document.querySelector('[data-model="arome"]')?.textContent,
       coverageNoteVisible: !document.querySelector("#aromeNote")?.hidden,
