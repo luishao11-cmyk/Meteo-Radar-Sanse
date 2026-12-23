@@ -1,3 +1,4 @@
+# Ejecución puntual para renovar los datos de validación tras corregir los iconos.
 name: MAPAS METEO CAM · Actualizar previsiones
 
 on:
