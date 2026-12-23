@@ -31,7 +31,7 @@ jobs:
           from pathlib import Path
           import re
           html = Path("index.html").read_text(encoding="utf-8")
-          blocks = re.findall(r"<script\\b[^>]*>(.*?)</script>", html, flags=re.I | re.S)
-          Path("/tmp/radar-inline.js").write_text("\\n".join(x for x in blocks if x.strip()), encoding="utf-8")
+          blocks = re.findall(r"<script\b[^>]*>(.*?)</script>", html, flags=re.I | re.S)
+          Path("/tmp/radar-inline.js").write_text("\n".join(x for x in blocks if x.strip()), encoding="utf-8")
           PY
           node --check /tmp/radar-inline.js
