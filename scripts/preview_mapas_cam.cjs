@@ -63,7 +63,7 @@ const path = require("node:path");
     await page.waitForTimeout(250);
     const horizon72 = await page.evaluate(() => document.querySelector("#mapStatus")?.textContent);
 
-    let arome = {}, popup = "";
+    let arome = {}, popup = "", dragCheck = null;
 
     if (desktop.markers === 9) {
       await page.locator('[data-model="arome"]').click();
@@ -105,7 +105,7 @@ const path = require("node:path");
       await page.mouse.move(mapBox.x+mapBox.width/2+110,mapBox.y+mapBox.height/2+65,{steps:8});
       await page.mouse.up();
       await page.waitForTimeout(300);
-      const dragCheck = await page.evaluate(before => {
+      dragCheck = await page.evaluate(before => {
         const after=map.getCenter();
         return Math.abs(before.lat-after.lat)>0.001 || Math.abs(before.lng-after.lng)>0.001;
       },beforeDrag);
