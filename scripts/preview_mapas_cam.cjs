@@ -57,22 +57,23 @@ const path = require("node:path");
       const times = Array.from({length:72}, (_,i) => new Date(Date.UTC(2026,0,1,i)).toISOString().slice(0,16));
       const block = {hourly:{
         time:times,
-        weather_code:Array.from({length:72},(_,i)=>i===23?61:(i===47?0:(i===71?71:0))),
+        weather_code:Array(72).fill(0),
         precipitation:Array(72).fill(0), rain:Array(72).fill(0),
-        cloud_cover:Array(72).fill(0), temperature_2m:Array(72).fill(5)
+        cloud_cover:Array.from({length:72},(_,i)=>i<24?0:100),
+        snowfall:Array(72).fill(0),temperature_2m:Array(72).fill(5)
       }};
       const snow = {hourly:{time:times,snowfall:Array(72).fill(0)}};
       const icons = [24,48,72].map(hours=>weatherFor(block,snow,0,hours)[0]);
       const aromeBlock={hourly:{time:times,weather_code:Array(72).fill(null),
-        precipitation:Array(72).fill(0),rain:Array(72).fill(null),cloud_cover:Array(72).fill(null)}};
+        precipitation:Array(72).fill(null),rain:Array(72).fill(null),cloud_cover:Array(72).fill(null)}};
       const aromeNoSky=weatherFor(aromeBlock,snow,0,48);
       return {
         icons,
-        expected:["🌧️","☀️","🌨️"],
+        expected:["☀️","🌤️","⛅"],
         changesAcrossHorizons:new Set(icons).size===3,
         aromeNoSky,
         aromeMarkedUnavailable:aromeNoSky[0]==="❔",
-        passed:icons[0]==="🌧️"&&icons[1]==="☀️"&&icons[2]==="🌨️"&&aromeNoSky[0]==="❔"
+        passed:icons[0]==="☀️"&&icons[1]==="🌤️"&&icons[2]==="⛅"&&aromeNoSky[0]==="❔"
       };
     });
     const realHorizonIcons = await page.evaluate(() => {
@@ -90,7 +91,28 @@ const path = require("node:path");
       }
       return result;
     });
-    // Restaurar los avisos reales antes de capturar la interfaz.
+    // Comprobar la interfaz real: los nueve iconos del DOM deben corresponder
+    // al modelo y horizonte seleccionados, no quedarse con los del render anterior.
+    const renderedMarkerChecks = {};
+    for (const model of ["ecmwf", "gfs"]) {
+      renderedMarkerChecks[model] = {};
+      await page.locator('[data-model="' + model + '"]').click();
+      for (const horizon of [24, 48, 72]) {
+        await page.locator('[data-horizon="' + horizon + '"]').click();
+        await page.waitForTimeout(150);
+        const observed = await page.locator(".leaflet-marker-icon .wx-marker .icon").allTextContents();
+        const expected = await page.evaluate(({ model, horizon }) =>
+          locations.map(location => summarize(location, model, horizon))
+            .filter(Boolean).map(summary => summary.icon), { model, horizon });
+        renderedMarkerChecks[model][horizon] = {
+          observed, expected,
+          match: observed.length === expected.length && observed.every((icon, index) => icon === expected[index])
+        };
+      }
+    }
+    // Restaurar el modelo/horizonte inicial antes de capturar la interfaz.
+    await page.locator('[data-model="ecmwf"]').click();
+    await page.locator('[data-horizon="24"]').click();
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForTimeout(10000);
     await page.waitForSelector("#alerts .alert-card, #alerts .empty", { timeout: 10000 });
@@ -148,7 +170,7 @@ const path = require("node:path");
     await page.waitForTimeout(10000);
     await page.screenshot({ path: path.join(out, "mapas-cam-movil.png"), fullPage: true });
 
-    const report = { desktop, alertChecks, horizonIconChecks, realHorizonIcons, horizon48, horizon72, arome, popup, popupPersistent: typeof popupPersistent !== "undefined" ? popupPersistent : null, popupCentered: typeof popupCentered !== "undefined" ? popupCentered : null, dragCheck: typeof dragCheck !== "undefined" ? dragCheck : null, pageErrors: errors, failedRequests };
+    const report = { desktop, alertChecks, horizonIconChecks, realHorizonIcons, renderedMarkerChecks, horizon48, horizon72, arome, popup, popupPersistent: typeof popupPersistent !== "undefined" ? popupPersistent : null, popupCentered: typeof popupCentered !== "undefined" ? popupCentered : null, dragCheck: typeof dragCheck !== "undefined" ? dragCheck : null, pageErrors: errors, failedRequests };
     fs.writeFileSync(path.join(out, "resultado-preview.json"), JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report, null, 2));
     if (desktop.markers !== 9 || desktop.rows !== 9 || !horizon48?.includes("48 h") ||
@@ -158,7 +180,7 @@ const path = require("node:path");
         !(desktop.alertCards > 0
           ? (desktop.alertText.includes("ACTIVO") || desktop.alertText.includes("PRÓXIMO"))
           : desktop.alertText.includes("Sin avisos oficiales activos")) ||
-        !horizonIconChecks.passed || !alertChecks.expiredHidden || !alertChecks.upcomingMarked ||
+        !horizonIconChecks.passed || Object.values(renderedMarkerChecks).some(byHorizon => Object.values(byHorizon).some(check => !check.match)) || !alertChecks.expiredHidden || !alertChecks.upcomingMarked ||
         !alertChecks.errorNotReportedAsClear || errors.length) process.exitCode = 1;
   } finally {
     await browser.close();
