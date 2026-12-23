@@ -164,7 +164,7 @@
         <span><i style="background:#a78bfa"></i>AROME HD</span>
         <span>Los puntos muestran datos de cada localidad; no se interpola entre ellos.</span>
       </div>
-      <div class="map-note" id="horizonNote">El símbolo representa el estado previsto en la última hora del horizonte seleccionado; las cifras resumen el periodo completo.</div>
+      <div class="map-note" id="horizonNote">El símbolo resume el fenómeno más relevante del periodo (o la nubosidad media si no hay precipitación); las cifras resumen el mismo intervalo.</div>
       <div class="arome-note" id="aromeNote">AROME France HD no cubre las nueve localidades de este visor: la Comunidad de Madrid queda fuera de su dominio operativo. Se desactiva para no presentar datos de otro modelo como si fueran AROME HD.</div>
     </section>
 
@@ -251,28 +251,58 @@
     }
     function weatherFor(block,snow,startIndex,hours){
       const h=block?.hourly||{};
-      const endIndex=Math.min(startIndex+hours,(h.time||[]).length)-1;
-      if(endIndex<startIndex)return ["❔","Sin datos para el horizonte"];
-      const code=weatherCodeAtHorizonEnd(h.weather_code||[],endIndex,1);
-      if(code!==null)return WEATHER[code]||["❔","Código meteorológico no reconocido"];
+      const endExclusive=Math.min(startIndex+hours,(h.time||[]).length);
+      if(endExclusive<=startIndex)return ["❔","Sin datos para el horizonte",null];
 
-      // AROME HD no aporta siempre código WMO ni nubosidad. Solo mostramos
-      // lluvia/nieve si hay un dato positivo en la hora final; cero precipitación
-      // no equivale a cielo despejado.
-      const one=(source,key)=>hourlyWindow(source,key,h.time,endIndex,1)[0];
-      const snowValue=one(snow?.hourly,"snowfall");
-      const rainValue=one(h,"rain");
-      const precipValue=one(h,"precipitation");
-      const cloudValue=one(h,"cloud_cover");
-      if(valid(snowValue)&&Number(snowValue)>0.05)return ["🌨️","Nieve prevista al final del horizonte · ARPEGE Europe"];
-      if(valid(rainValue)&&Number(rainValue)>0.1)return ["🌧️","Lluvia prevista al final del horizonte"];
-      if(valid(precipValue)&&Number(precipValue)>0.1)return ["🌧️","Precipitación prevista al final del horizonte"];
-      if(valid(cloudValue)){
-        const cloud=Number(cloudValue);
-        const derived=cloud>=85?3:cloud>=55?2:cloud>=20?1:0;
-        return WEATHER[derived];
+      // El icono resume TODA la ventana seleccionada, no la última hora.
+      // Primero se prioriza el fenómeno meteorológico más relevante (nieve,
+      // tormenta, precipitación o niebla); si no aparece, se usa la nubosidad
+      // media del periodo. Así el marcador no queda soleado solo porque la
+      // última hora del horizonte sea despejada.
+      const codes=(Array.isArray(h.weather_code)?h.weather_code:[])
+        .slice(startIndex,endExclusive).filter(valid).map(Number);
+      const snowValues=hourlyWindow(snow?.hourly,"snowfall",h.time,startIndex,hours);
+      const rainValues=hourlyWindow(h,"rain",h.time,startIndex,hours);
+      const precipValues=hourlyWindow(h,"precipitation",h.time,startIndex,hours);
+      const snowTotal=total(snowValues);
+      const snowCodes=codes.filter(code=>[71,73,75,77,85,86].includes(code));
+      if((valid(snowTotal)&&snowTotal>0.05)||snowCodes.length){
+        const code=snowCodes.sort((a,b)=>weatherRank(b)-weatherRank(a))[0]??71;
+        return [WEATHER[code]?.[0]||"🌨️",
+          "Nieve prevista durante el periodo"+(snow?.hourly?" · ARPEGE Europe":""),
+          code];
       }
-      return ["❔","Estado del cielo no disponible en este modelo"];
+
+      const significantCodes=codes.filter(code=>weatherRank(code)>=3);
+      if(significantCodes.length){
+        const counts=new Map();
+        for(const code of significantCodes)counts.set(code,(counts.get(code)||0)+1);
+        const code=[...counts.keys()].sort((a,b)=>
+          weatherRank(b)-weatherRank(a)||(counts.get(b)-counts.get(a)))[0];
+        return [...(WEATHER[code]||["❔","Fenómeno no reconocido"]),code];
+      }
+
+      const rainTotal=total(rainValues),precipTotal=total(precipValues);
+      if((valid(rainTotal)&&rainTotal>0.1)||(valid(precipTotal)&&precipTotal>0.1)){
+        return ["🌧️","Precipitación prevista durante el periodo",61];
+      }
+
+      const cloudValues=hourlyWindow(h,"cloud_cover",h.time,startIndex,hours);
+      const cloud=average(cloudValues);
+      if(valid(cloud)){
+        const derived=cloud>=85?3:cloud>=55?2:cloud>=20?1:0;
+        return [...WEATHER[derived],derived];
+      }
+
+      // Respaldo si el proveedor no entrega nubosidad: estimación a partir
+      // de la media de los códigos WMO de cielo (0 despejado ... 3 cubierto).
+      const skyCodes=codes.filter(code=>code>=0&&code<=3);
+      if(skyCodes.length){
+        const mean=average(skyCodes);
+        const derived=mean>=2.5?3:mean>=1.5?2:mean>=0.5?1:0;
+        return [...WEATHER[derived],derived];
+      }
+      return ["❔","Estado del cielo no disponible en este modelo",null];
     }
     function forecastStartIndex(times){
       const localNow=new Intl.DateTimeFormat("sv-SE",{
@@ -313,7 +343,7 @@
         direction:valid(direction[peakIndex])?Number(direction[peakIndex]):null,
         humidity:average(slice("relative_humidity_2m")),
         cloud:average(slice("cloud_cover")),
-        weatherCode:weatherCodeAtHorizonEnd(codes,0,hours),
+        weatherCode:condition[2],
         icon:condition[0],condition:condition[1],
         dataHours:Math.min(hours,h.time.length-startIndex)
       };
@@ -367,7 +397,7 @@
       document.getElementById("aromeNote").hidden=false;
       document.getElementById("horizonNote").textContent=currentModel==="arome"?
         "AROME HD ofrece hasta 48 horas. A 72 h se muestra N/A; ARPEGE Europe no sustituye al resto de variables de AROME.":
-        "Resumen acumulado desde la primera hora de previsión disponible hasta "+currentHorizon+" horas. No se rellenan horas ausentes.";
+        "Icono representativo del periodo completo: fenómeno más relevante o nubosidad media. No se rellenan horas ausentes.";
     }
     function showLocationCard(summary){
       const overlay=document.getElementById("locationOverlay");
