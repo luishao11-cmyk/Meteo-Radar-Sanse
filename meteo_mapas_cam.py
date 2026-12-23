@@ -2,6 +2,9 @@
 # -*- coding: utf-8 -*-
 """Motor independiente de datos para MAPAS METEO CAM.
 
+Actualización forzada de previsiones para validar los horizontes reales tras la
+corrección de selección de iconos del visor.
+
 No modifica data/radar.json ni consume las ubicaciones del radar principal.
 AROME HD aporta las variables generales; ARPEGE Europe aporta únicamente
 la nieve de AROME*.
