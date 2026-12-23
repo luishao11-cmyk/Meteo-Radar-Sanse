@@ -16,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: meteo-radar-sanse-ensembles-${{ github.ref_name }}
+  group: meteo-radar-sanse
   cancel-in-progress: false
 
 jobs:
@@ -51,6 +51,14 @@ jobs:
             echo "No hay cambios en data/ensemble.json."
           else
             git commit -m "Actualizar ensembles meteorológicos"
-            git pull --rebase origin "${{ github.ref_name }}"
-            git push origin HEAD:refs/heads/${{ github.ref_name }}
+            for attempt in 1 2 3; do
+              git pull --rebase origin "${{ github.ref_name }}"
+              if git push origin HEAD:refs/heads/${{ github.ref_name }}; then
+                exit 0
+              fi
+              echo "Push concurrente; reintentando (${attempt}/3)..."
+              sleep $((attempt * 3))
+            done
+            echo "No se pudo guardar tras tres reintentos."
+            exit 1
           fi
