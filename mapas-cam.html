@@ -232,16 +232,33 @@
       if(n===2)return 1;
       return 0;
     }
-    function weatherFor(block,snow,hours){
-      const h=block?.hourly||{};
-      const codes=(h.weather_code||[]).slice(0,hours).filter(valid).map(Number);
-      if(codes.length){
-        const code=codes.sort((a,b)=>weatherRank(b)-weatherRank(a))[0];
-        return WEATHER[code]||["🌡️","Sin descripción"];
+    function hourlyWindow(hourly,key,referenceTimes,startIndex,hours){
+      const values=Array.isArray(hourly?.[key])?hourly[key]:[];
+      let sourceStart=startIndex;
+      const targetTime=referenceTimes?.[startIndex];
+      // ARPEGE puede devolver una serie con un inicio distinto al de AROME HD.
+      // Alinear por fecha/hora evita desplazar la nieve respecto al resto de variables.
+      if(targetTime&&Array.isArray(hourly?.time)&&hourly.time.length){
+        const alignedIndex=hourly.time.findIndex(value=>value>=targetTime);
+        if(alignedIndex>=0)sourceStart=alignedIndex;
       }
-      const snowTotal=total((snow?.hourly?.snowfall||[]).slice(0,hours));
-      const precip=total((h.precipitation||[]).slice(0,hours));
-      const temp=average((h.temperature_2m||[]).slice(0,hours));
+      return values.slice(sourceStart,sourceStart+hours);
+    }
+    function mostSevereWeatherCode(values){
+      const codes=(Array.isArray(values)?values:[]).filter(valid).map(Number);
+      if(!codes.length)return null;
+      return codes.sort((a,b)=>weatherRank(b)-weatherRank(a))[0];
+    }
+    function weatherFor(block,snow,startIndex,hours){
+      const h=block?.hourly||{};
+      // El icono debe resumir exactamente la misma ventana temporal que temperaturas,
+      // precipitación, viento y nieve; nunca las primeras N horas del archivo.
+      const codes=hourlyWindow(h,"weather_code",h.time,startIndex,hours);
+      const code=mostSevereWeatherCode(codes);
+      if(code!==null)return WEATHER[code]||["🌡️","Sin descripción"];
+      const snowTotal=total(hourlyWindow(snow?.hourly,"snowfall",h.time,startIndex,hours));
+      const precip=total(hourlyWindow(h,"precipitation",h.time,startIndex,hours));
+      const temp=average(hourlyWindow(h,"temperature_2m",h.time,startIndex,hours));
       if(valid(snowTotal)&&snowTotal>0.05)return ["❄️","Nieve prevista (ARPEGE*)"];
       if(valid(precip)&&precip>0.1)return ["🌧️","Precipitación prevista"];
       if(valid(temp)&&temp<=0)return ["🥶","Temperatura bajo cero"];
@@ -273,7 +290,7 @@
       const precip=total(slice("precipitation"));
       const snow=total(snowValues);
       const codes=slice("weather_code");
-      const condition=weatherFor(block,snowBlock,hours);
+      const condition=weatherFor(block,snowBlock,startIndex,hours);
       return {
         location,model,hours,status:block.status,
         firstTime:h.time[startIndex]||null,lastTime:h.time[Math.min(endIndex,h.time.length)-1]||null,
@@ -285,7 +302,7 @@
         direction:valid(direction[peakIndex])?Number(direction[peakIndex]):null,
         humidity:average(slice("relative_humidity_2m")),
         cloud:average(slice("cloud_cover")),
-        weatherCode:codes.find(valid)??null,
+        weatherCode:mostSevereWeatherCode(codes),
         icon:condition[0],condition:condition[1],
         dataHours:Math.min(hours,h.time.length-startIndex)
       };
