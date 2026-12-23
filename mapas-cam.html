@@ -244,17 +244,23 @@
       }
       return values.slice(sourceStart,sourceStart+hours);
     }
-    function mostSevereWeatherCode(values){
+    function mostRepresentativeWeatherCode(values){
       const codes=(Array.isArray(values)?values:[]).filter(valid).map(Number);
       if(!codes.length)return null;
-      return codes.sort((a,b)=>weatherRank(b)-weatherRank(a))[0];
+      // El icono representa el estado predominante del periodo, no el peor
+      // fenómeno aislado. En empate se prioriza el fenómeno de mayor impacto.
+      const counts=new Map();
+      for(const code of codes)counts.set(code,(counts.get(code)||0)+1);
+      return [...counts.entries()].sort((a,b)=>
+        (b[1]-a[1]) || (weatherRank(b[0])-weatherRank(a[0])) || (a[0]-b[0])
+      )[0][0];
     }
     function weatherFor(block,snow,startIndex,hours){
       const h=block?.hourly||{};
       // El icono debe resumir exactamente la misma ventana temporal que temperaturas,
       // precipitación, viento y nieve; nunca las primeras N horas del archivo.
       const codes=hourlyWindow(h,"weather_code",h.time,startIndex,hours);
-      const code=mostSevereWeatherCode(codes);
+      const code=mostRepresentativeWeatherCode(codes);
       if(code!==null)return WEATHER[code]||["🌡️","Sin descripción"];
       const snowTotal=total(hourlyWindow(snow?.hourly,"snowfall",h.time,startIndex,hours));
       const precip=total(hourlyWindow(h,"precipitation",h.time,startIndex,hours));
@@ -302,7 +308,7 @@
         direction:valid(direction[peakIndex])?Number(direction[peakIndex]):null,
         humidity:average(slice("relative_humidity_2m")),
         cloud:average(slice("cloud_cover")),
-        weatherCode:mostSevereWeatherCode(codes),
+        weatherCode:mostRepresentativeWeatherCode(codes),
         icon:condition[0],condition:condition[1],
         dataHours:Math.min(hours,h.time.length-startIndex)
       };
