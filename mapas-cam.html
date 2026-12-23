@@ -269,7 +269,7 @@
       if((valid(snowTotal)&&snowTotal>0.05)||snowCodes.length){
         const code=snowCodes.sort((a,b)=>weatherRank(b)-weatherRank(a))[0]??71;
         return [WEATHER[code]?.[0]||"🌨️",
-          "Nieve prevista durante el periodo"+(snow?.hourly?" · ARPEGE Europe":""),
+          "Nieve prevista durante el periodo",
           code];
       }
 
