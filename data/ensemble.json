@@ -1,6 +1,6 @@
 {
   "project": "Meteo Radar Sanse · Ensemble",
-  "generated_at": "2026-12-23T23:35:36.428692+00:00",
+  "generated_at": "2026-12-23T23:37:26.432635+00:00",
   "location": {
     "name": "San Sebastián de los Reyes",
     "latitude": 40.5479,
@@ -19,7 +19,7 @@
       "status": "ok",
       "name": "ECMWF IFS Ensemble",
       "api_id": "ecmwf_ifs025_ensemble",
-      "retrieved_at": "2026-12-23T23:35:37.223357+00:00",
+      "retrieved_at": "2026-12-23T23:37:27.110388+00:00",
       "metadata": {
         "latitude": 40.5,
         "longitude": -3.75,
@@ -22188,7 +22188,7 @@
       "status": "ok",
       "name": "NOAA GEFS",
       "api_id": "ncep_gefs025",
-      "retrieved_at": "2026-12-23T23:35:37.854538+00:00",
+      "retrieved_at": "2026-12-23T23:37:27.630713+00:00",
       "metadata": {
         "latitude": 40.5,
         "longitude": -3.75,
@@ -36737,7 +36737,7 @@
       "status": "ok",
       "name": "DWD ICON-EU EPS",
       "api_id": "dwd_icon_eu_eps",
-      "retrieved_at": "2026-12-23T23:35:38.576772+00:00",
+      "retrieved_at": "2026-12-23T23:37:28.248226+00:00",
       "metadata": {
         "latitude": 40.528564,
         "longitude": -3.6313522,
