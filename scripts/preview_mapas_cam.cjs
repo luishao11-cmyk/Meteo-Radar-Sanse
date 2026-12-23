@@ -50,6 +50,32 @@ const path = require("node:path");
         !document.querySelector("#alerts").innerText.includes("Sin avisos oficiales");
       return { expiredHidden, upcomingMarked, errorNotReportedAsClear };
     });
+    // Regresión específica: el icono debe representar el fenómeno predominante
+    // de cada ventana, no arrastrar el fenómeno más intenso de las primeras horas.
+    const horizonIconChecks = await page.evaluate(() => {
+      const first24 = [...Array(13).fill(51), ...Array(11).fill(3)];
+      const first48 = [...first24, ...Array(24).fill(0)];
+      const first72 = [...first48, ...Array(24).fill(71)];
+      const codes = [first24, first48, first72].map(values => mostRepresentativeWeatherCode(values));
+      return {
+        codes,
+        expected: [51, 0, 71],
+        changesAcrossHorizons: new Set(codes).size === 3,
+        passed: codes[0] === 51 && codes[1] === 0 && codes[2] === 71
+      };
+    });
+    const realHorizonIcons = await page.evaluate(() => {
+      const result = {};
+      for (const model of ["ecmwf", "gfs", "arome"]) {
+        result[model] = {};
+        for (const horizon of [24, 48, 72]) {
+          const values = locations.map(location => summarize(location, model, horizon))
+            .filter(Boolean).map(summary => summary.weatherCode);
+          result[model][horizon] = values;
+        }
+      }
+      return result;
+    });
     // Restaurar los avisos reales antes de capturar la interfaz.
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForTimeout(10000);
@@ -112,7 +138,7 @@ const path = require("node:path");
     await page.waitForTimeout(10000);
     await page.screenshot({ path: path.join(out, "mapas-cam-movil.png"), fullPage: true });
 
-    const report = { desktop, alertChecks, horizon48, horizon72, arome, popup, popupPersistent: typeof popupPersistent !== "undefined" ? popupPersistent : null, popupCentered: typeof popupCentered !== "undefined" ? popupCentered : null, dragCheck: typeof dragCheck !== "undefined" ? dragCheck : null, pageErrors: errors, failedRequests };
+    const report = { desktop, alertChecks, horizonIconChecks, realHorizonIcons, horizon48, horizon72, arome, popup, popupPersistent: typeof popupPersistent !== "undefined" ? popupPersistent : null, popupCentered: typeof popupCentered !== "undefined" ? popupCentered : null, dragCheck: typeof dragCheck !== "undefined" ? dragCheck : null, pageErrors: errors, failedRequests };
     fs.writeFileSync(path.join(out, "resultado-preview.json"), JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report, null, 2));
     if (desktop.markers !== 9 || desktop.rows !== 9 || !horizon48?.includes("48 h") ||
@@ -122,7 +148,7 @@ const path = require("node:path");
         !(desktop.alertCards > 0
           ? (desktop.alertText.includes("ACTIVO") || desktop.alertText.includes("PRÓXIMO"))
           : desktop.alertText.includes("Sin avisos oficiales activos")) ||
-        !alertChecks.expiredHidden || !alertChecks.upcomingMarked ||
+        !horizonIconChecks.passed || !alertChecks.expiredHidden || !alertChecks.upcomingMarked ||
         !alertChecks.errorNotReportedAsClear || errors.length) process.exitCode = 1;
   } finally {
     await browser.close();
