@@ -262,11 +262,30 @@
       const codes=hourlyWindow(h,"weather_code",h.time,startIndex,hours);
       const code=mostRepresentativeWeatherCode(codes);
       if(code!==null)return WEATHER[code]||["🌡️","Sin descripción"];
-      const snowTotal=total(hourlyWindow(snow?.hourly,"snowfall",h.time,startIndex,hours));
-      const precip=total(hourlyWindow(h,"precipitation",h.time,startIndex,hours));
-      const temp=average(hourlyWindow(h,"temperature_2m",h.time,startIndex,hours));
-      if(valid(snowTotal)&&snowTotal>0.05)return ["❄️","Nieve prevista (ARPEGE*)"];
-      if(valid(precip)&&precip>0.1)return ["🌧️","Precipitación prevista"];
+      // Algunos productos AROME HD no incluyen weather_code. En ese caso
+      // derivamos un código horario con las variables disponibles y calculamos
+      // el predominante en la ventana; no usamos el acumulado total (que arrastra
+      // un episodio breve de lluvia a los horizontes de 48/72 h).
+      const precipValues=hourlyWindow(h,"precipitation",h.time,startIndex,hours);
+      const rainValues=hourlyWindow(h,"rain",h.time,startIndex,hours);
+      const snowValues=hourlyWindow(snow?.hourly,"snowfall",h.time,startIndex,hours);
+      const cloudValues=hourlyWindow(h,"cloud_cover",h.time,startIndex,hours);
+      const tempValues=hourlyWindow(h,"temperature_2m",h.time,startIndex,hours);
+      const derivedCodes=precipValues.map((value,index)=>{
+        const snowValue=snowValues[index];
+        const rainValue=valid(rainValues[index])?Number(rainValues[index]):(valid(value)?Number(value):null);
+        const cloudValue=cloudValues[index];
+        if(valid(snowValue)&&Number(snowValue)>0.05)return 71;
+        if(valid(rainValue)&&rainValue>0.1)return 61;
+        if(valid(cloudValue)){
+          const cloud=Number(cloudValue);
+          return cloud>=85?3:cloud>=55?2:cloud>=20?1:0;
+        }
+        return null;
+      }).filter(valid);
+      const derivedCode=mostRepresentativeWeatherCode(derivedCodes);
+      if(derivedCode!==null)return WEATHER[derivedCode]||["🌡️","Tiempo estimado con variables disponibles"];
+      const temp=average(tempValues);
       if(valid(temp)&&temp<=0)return ["🥶","Temperatura bajo cero"];
       return ["🌡️","Sin código meteorológico disponible"];
     }
