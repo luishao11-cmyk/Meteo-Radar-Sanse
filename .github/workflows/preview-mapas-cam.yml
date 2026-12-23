@@ -7,6 +7,10 @@ on:
       - main
       - integracion-mapas-cam-main
     paths:
+      - "index.html"
+      - "ensembles.html"
+      - "service-worker.js"
+      - "data/ensemble.json"
       - "mapas-cam.html"
       - "data/mapas_cam.json"
       - "data/mapas_cam_limite_oficial.geojson"
