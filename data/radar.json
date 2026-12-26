@@ -8,12 +8,12 @@
     "elevation": 670,
     "timezone": "Europe/Madrid"
   },
-  "generated_at": "2026-12-26T20:23:58.744783+00:00",
+  "generated_at": "2026-12-26T20:29:47.128361+00:00",
   "models": {
     "ecmwf": {
       "status": "ok",
       "model": "ecmwf_ifs025",
-      "retrieved_at": "2026-12-26T20:23:58.519795+00:00",
+      "retrieved_at": "2026-12-26T20:29:46.729534+00:00",
       "latitude": 40.5,
       "longitude": -3.75,
       "elevation": 670.0,
@@ -2841,7 +2841,7 @@
     "gfs": {
       "status": "ok",
       "model": "gfs_seamless",
-      "retrieved_at": "2026-12-26T20:23:58.635350+00:00",
+      "retrieved_at": "2026-12-26T20:29:46.953128+00:00",
       "latitude": 40.592255,
       "longitude": -3.6328125,
       "elevation": 670.0,
@@ -5669,7 +5669,7 @@
     "arome": {
       "status": "ok",
       "model": "meteofrance_arome_france_hd",
-      "retrieved_at": "2026-12-26T20:23:58.743992+00:00",
+      "retrieved_at": "2026-12-26T20:29:47.127624+00:00",
       "latitude": 40.55,
       "longitude": -3.63,
       "elevation": 670.0,
