@@ -318,6 +318,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script>
     const DATA_URL = "./data/radar.json";
+    const MAX_DATA_AGE_MS = 2 * 60 * 60 * 1000;
     const MODEL_META = {
       ecmwf: { title: "ECMWF", color: "#60a5fa", card: "ecmwf" },
       gfs:   { title: "GFS", color: "#34d399", card: "gfs" },
@@ -749,7 +750,7 @@ function renderAccumulationCharts(data, now) {
     async function loadData() {
       setStatus("Cargando datos…");
       try {
-        const response=await fetch(DATA_URL,{cache:"no-store"});
+        const response=await fetch(`${DATA_URL}?_=${Date.now()}`,{cache:"no-store"});
         if(!response.ok) throw new Error(`No se pudo leer ${DATA_URL} (HTTP ${response.status}).`);
         const data=await response.json();
         if(!data || !data.models) throw new Error("El archivo JSON no tiene la estructura esperada.");
@@ -767,7 +768,10 @@ function renderAccumulationCharts(data, now) {
         renderForecast(data,now);
         renderRainAnalysis(data,now);
         const generated=data.generated_at?new Date(data.generated_at):null;
-        const generatedText=generated&&!Number.isNaN(generated.getTime())?new Intl.DateTimeFormat("es-ES",{dateStyle:"short",timeStyle:"short"}).format(generated):"fecha no disponible";
+        const generatedValid=generated&&!Number.isNaN(generated.getTime());
+        const dataAgeMs=generatedValid?Math.max(0,Date.now()-generated.getTime()):Infinity;
+        const dataTooOld=dataAgeMs>MAX_DATA_AGE_MS;
+        const generatedText=generatedValid?new Intl.DateTimeFormat("es-ES",{dateStyle:"short",timeStyle:"short"}).format(generated):"fecha no disponible";
         document.getElementById("updatedAt").textContent=`Datos generados: ${generatedText}`;
         document.getElementById("sourceInfo").textContent=`Fuente: data/radar.json · ${data.summary?.models_available??"—"} de ${data.summary?.models_requested??"—"} modelos utilizables`;
                 const staleModels=Object.keys(MODEL_META).filter(key=>data.models?.[key]?.status==="stale");
@@ -809,6 +813,15 @@ function renderAccumulationCharts(data, now) {
 
           box.textContent="Actualización temporal pendiente de: "+details.join(", ")+". Se muestran sus últimos datos válidos. La página volverá a comprobar los datos automáticamente.";
 
+        } else if(dataTooOld) {
+          setStatus("Datos desactualizados","warning");
+          box.className="error-box warning";
+          box.style.display="block";
+          const ageMinutes=Math.floor(dataAgeMs/60000);
+          const ageText=Number.isFinite(ageMinutes)
+            ? (ageMinutes>=60?`${Math.floor(ageMinutes/60)} h ${ageMinutes%60} min`:`${ageMinutes} min`)
+            : "un tiempo desconocido";
+          box.textContent=`El archivo meteorológico no se renueva desde hace ${ageText}. Se muestran los últimos datos guardados; la página seguirá comprobando si hay una versión nueva.`;
         } else {
           setStatus("Todo actualizado","ok");
           box.style.display="none";
