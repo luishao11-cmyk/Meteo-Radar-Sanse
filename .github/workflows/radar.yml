@@ -55,8 +55,10 @@ jobs:
       - name: Preparar todos los datos y la interfaz CAM para Pages
         run: |
           mkdir -p /tmp/meteo-pages/data
-          cp data/radar.json data/ensemble.json data/mapas_cam.json data/avisos_aemet_cam.json /tmp/meteo-pages/data/
+          cp data/radar.json data/ensemble.json /tmp/meteo-pages/data/
           git fetch origin +refs/heads/ensemble-sanse-fase1:refs/remotes/origin/ensemble-sanse-fase1 +refs/heads/mapas-meteo-cam-fase1:refs/remotes/origin/mapas-meteo-cam-fase1
+          git show origin/mapas-meteo-cam-fase1:data/mapas_cam.json > /tmp/meteo-pages/data/mapas_cam.json
+          git show origin/mapas-meteo-cam-fase1:data/avisos_aemet_cam.json > /tmp/meteo-pages/data/avisos_aemet_cam.json
           git show origin/mapas-meteo-cam-fase1:mapas-cam.html > /tmp/meteo-pages/mapas-cam.html
           git show origin/mapas-meteo-cam-fase1:scripts/preview_mapas_cam.cjs > /tmp/meteo-pages/preview_mapas_cam.cjs
           git checkout -B pages-sync origin/ensemble-sanse-fase1
