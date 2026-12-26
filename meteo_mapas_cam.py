@@ -52,7 +52,7 @@ SNOW_DAILY = ["snowfall_sum"]
 MODELS = {
     "ecmwf": {"id": "ecmwf_ifs025", "api": API_STANDARD, "days": 4},
     "gfs": {"id": "gfs_seamless", "api": API_STANDARD, "days": 4},
-    "arome": {"id": "meteofrance_arome_france_hd", "api": API_METEOFRANCE, "hours": 48},
+    "arome": {"id": "meteofrance_arome_france", "api": API_METEOFRANCE, "hours": 48},
 }
 
 SESSION = requests.Session()
