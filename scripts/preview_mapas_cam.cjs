@@ -54,7 +54,7 @@ const path = require("node:path");
     // Regresión específica: el icono debe representar el fenómeno predominante
     // de cada ventana, no arrastrar el fenómeno más intenso de las primeras horas.
     const horizonIconChecks = await page.evaluate(() => {
-      const times = Array.from({length:72}, (_,i) => new Date(Date.UTC(2026,0,1,i)).toISOString().slice(0,16));
+      const times = Array.from({length:72}, (_,i) => new Date(Date.now()+i*3600000).toISOString().slice(0,16));
       const block = {hourly:{
         time:times, weather_code:Array.from({length:72},(_,i)=>i<24?0:3),
         precipitation:Array(72).fill(0), rain:Array(72).fill(0),
