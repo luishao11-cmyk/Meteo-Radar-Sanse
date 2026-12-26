@@ -58,10 +58,12 @@ jobs:
           cp data/radar.json data/ensemble.json data/mapas_cam.json data/avisos_aemet_cam.json /tmp/meteo-pages/data/
           git fetch origin +refs/heads/ensemble-sanse-fase1:refs/remotes/origin/ensemble-sanse-fase1 +refs/heads/mapas-meteo-cam-fase1:refs/remotes/origin/mapas-meteo-cam-fase1
           git show origin/mapas-meteo-cam-fase1:mapas-cam.html > /tmp/meteo-pages/mapas-cam.html
+          git show origin/mapas-meteo-cam-fase1:scripts/preview_mapas_cam.cjs > /tmp/meteo-pages/preview_mapas_cam.cjs
           git checkout -B pages-sync origin/ensemble-sanse-fase1
           cp /tmp/meteo-pages/data/*.json data/
           cp /tmp/meteo-pages/mapas-cam.html ./mapas-cam.html
-          git add -- data/radar.json data/ensemble.json data/mapas_cam.json data/avisos_aemet_cam.json mapas-cam.html
+          cp /tmp/meteo-pages/preview_mapas_cam.cjs scripts/preview_mapas_cam.cjs
+          git add -- data/radar.json data/ensemble.json data/mapas_cam.json data/avisos_aemet_cam.json mapas-cam.html scripts/preview_mapas_cam.cjs
           if git diff --cached --quiet; then
             echo "La rama publicada ya contiene los últimos datos y el visor CAM validado."
             exit 0
