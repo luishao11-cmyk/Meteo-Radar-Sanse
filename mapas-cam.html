@@ -138,7 +138,7 @@
           <span class="control-label">Modelo</span>
           <button class="choice active" data-model="ecmwf"><i class="model-dot ecmwf"></i>ECMWF · EUROPEO</button>
           <button class="choice" data-model="gfs"><i class="model-dot gfs"></i>GFS</button>
-          <button class="choice" data-model="arome" disabled title="AROME France HD no cubre la Comunidad de Madrid"><i class="model-dot arome"></i>AROME* · N/D CAM</button>
+          <button class="choice" data-model="arome" title="Météo-France AROME France · hasta 48 horas"><i class="model-dot arome"></i>AROME · METEO-FRANCE</button>
         </div>
         <div class="control-group" role="group" aria-label="Seleccionar horizonte">
           <span class="control-label">Horizonte</span>
@@ -161,11 +161,11 @@
       <div class="legend">
         <span><i style="background:#60a5fa"></i>ECMWF</span>
         <span><i style="background:#34d399"></i>GFS</span>
-        <span><i style="background:#a78bfa"></i>AROME HD</span>
+        <span><i style="background:#a78bfa"></i>AROME France · 2,5 km</span>
         <span>Los puntos muestran datos de cada localidad; no se interpola entre ellos.</span>
       </div>
       <div class="map-note" id="horizonNote">El símbolo resume el fenómeno más relevante del periodo (o la nubosidad media si no hay precipitación); las cifras resumen el mismo intervalo.</div>
-      <div class="arome-note" id="aromeNote">AROME France HD no cubre las nueve localidades de este visor: la Comunidad de Madrid queda fuera de su dominio operativo. Se desactiva para no presentar datos de otro modelo como si fueran AROME HD.</div>
+      <div class="arome-note" id="aromeNote" hidden>AROME France (Météo-France, resolución aproximada de 2,5 km) · horizonte máximo de 48 horas. La nieve se consulta por separado con ARPEGE Europe; no sustituye las demás variables de AROME.</div>
     </section>
 
     <section class="section">
@@ -197,7 +197,7 @@
     const MAX_DATA_AGE_MS = 4 * 60 * 60 * 1000;
     const BOUNDARY_URL = "./data/mapas_cam_limite_oficial.geojson";
     const ALERTS_URL = "./data/avisos_aemet_cam.json";
-    const MODEL_LABELS = { ecmwf:"ECMWF · Europeo", gfs:"GFS", arome:"AROME*" };
+    const MODEL_LABELS = { ecmwf:"ECMWF · Europeo", gfs:"GFS", arome:"AROME France" };
     const MODEL_COLORS = { ecmwf:"#60a5fa", gfs:"#34d399", arome:"#a78bfa" };
     const LABEL_OFFSETS = { sanse:[-48,-38], hortaleza:[50,-12], alcala:[54,32], valdemoro:[-42,36], collado_villalba:[-44,-10], cercedilla:[44,22], aranjuez:[34,18] };
     const WEATHER = {
@@ -206,7 +206,7 @@
       56:["🌧️","Llovizna engelante"],57:["🌧️","Llovizna engelante intensa"],61:["🌧️","Lluvia débil"],63:["🌧️","Lluvia"],65:["🌧️","Lluvia intensa"],
       66:["🌧️","Lluvia engelante"],67:["🌧️","Lluvia engelante intensa"],71:["🌨️","Nieve débil"],73:["❄️","Nieve"],75:["❄️","Nevada intensa"],
       77:["🌨️","Granos de nieve"],80:["🌦️","Chubascos débiles"],81:["🌧️","Chubascos"],82:["🌧️","Chubascos fuertes"],
-      85:["🌨️","Chubascos de nieve"],86:["❄️","Nevadas fuertes"],95:["⛈️","Tormenta"],96:["⛈️","Tormenta con granizo"],99:["⛈️","Tormenta fuerte con granizo"]
+      85:["🌨️","Chubascos de nieve"],86:["❄️","Nevadas fuertes"],95:["⛈️","Tormenta"],96:["⛈️","Tormenta con granizo"],97:["⛈️","Tormenta fuerte"],99:["⛈️","Tormenta fuerte con granizo"]
     };
     const valid = value => value !== null && value !== undefined && Number.isFinite(Number(value));
     const average = values => { const a=values.filter(valid).map(Number); return a.length ? a.reduce((x,y)=>x+y,0)/a.length : null; };
@@ -220,7 +220,7 @@
 
     function weatherRank(code){
       const n=Number(code);
-      if([95,96,99].includes(n))return 9;
+      if([95,96,97,99].includes(n))return 9;
       if([85,86].includes(n))return 8;
       if([80,81,82].includes(n))return 7;
       if([71,73,75,77].includes(n))return 6;
@@ -237,7 +237,7 @@
       const values=Array.isArray(hourly?.[key])?hourly[key]:[];
       let sourceStart=startIndex;
       const targetTime=referenceTimes?.[startIndex];
-      // ARPEGE puede devolver una serie con un inicio distinto al de AROME HD.
+      // ARPEGE puede devolver una serie con un inicio distinto al de AROME France.
       // Alinear por fecha/hora evita desplazar la nieve respecto al resto de variables.
       if(targetTime&&Array.isArray(hourly?.time)&&hourly.time.length){
         const alignedIndex=hourly.time.findIndex(value=>value>=targetTime);
@@ -254,53 +254,58 @@
       const h=block?.hourly||{};
       const endExclusive=Math.min(startIndex+hours,(h.time||[]).length);
       if(endExclusive<=startIndex)return ["❔","Sin datos para el horizonte",null];
-
-      // El icono resume TODA la ventana seleccionada, no la última hora.
-      // Primero se prioriza el fenómeno meteorológico más relevante (nieve,
-      // tormenta, precipitación o niebla); si no aparece, se usa la nubosidad
-      // media del periodo. Así el marcador no queda soleado solo porque la
-      // última hora del horizonte sea despejada.
+      // Resume el periodo completo. Un episodio corto de niebla no domina 48/72 h.
       const codes=(Array.isArray(h.weather_code)?h.weather_code:[])
         .slice(startIndex,endExclusive).filter(valid).map(Number);
       const snowValues=hourlyWindow(snow?.hourly,"snowfall",h.time,startIndex,hours);
       const rainValues=hourlyWindow(h,"rain",h.time,startIndex,hours);
       const precipValues=hourlyWindow(h,"precipitation",h.time,startIndex,hours);
-      const snowTotal=total(snowValues);
+      const snowTotal=total(snowValues), rainTotal=total(rainValues), precipTotal=total(precipValues);
+      const count=code=>codes.filter(value=>value===code).length;
       const snowCodes=codes.filter(code=>[71,73,75,77,85,86].includes(code));
-      if((valid(snowTotal)&&snowTotal>0.05)||snowCodes.length){
+      const stormCodes=codes.filter(code=>[95,96,97,99].includes(code));
+      const rainCodes=codes.filter(code=>[51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code));
+      const fogCodes=codes.filter(code=>[45,48].includes(code));
+      if((valid(snowTotal)&&snowTotal>0.05)||snowCodes.length>=Math.max(2,Math.ceil(hours*0.05))){
         const code=snowCodes.sort((a,b)=>weatherRank(b)-weatherRank(a))[0]??71;
-        return [WEATHER[code]?.[0]||"🌨️",
-          "Nieve prevista durante el periodo",
-          code];
+        return [WEATHER[code]?.[0]||"🌨️","Nieve prevista durante el periodo",code];
       }
-
-      const significantCodes=codes.filter(code=>weatherRank(code)>=3);
-      if(significantCodes.length){
-        const counts=new Map();
-        for(const code of significantCodes)counts.set(code,(counts.get(code)||0)+1);
-        const code=[...counts.keys()].sort((a,b)=>
-          weatherRank(b)-weatherRank(a)||(counts.get(b)-counts.get(a)))[0];
-        return [...(WEATHER[code]||["❔","Fenómeno no reconocido"]),code];
+      if(stormCodes.length){
+        const code=stormCodes.sort((a,b)=>weatherRank(b)-weatherRank(a))[0];
+        return [WEATHER[code]?.[0]||"⛈️","Tormenta prevista durante el periodo",code];
       }
-
-      const rainTotal=total(rainValues),precipTotal=total(precipValues);
-      if((valid(rainTotal)&&rainTotal>0.1)||(valid(precipTotal)&&precipTotal>0.1)){
+      if((valid(rainTotal)&&rainTotal>0.3)||(valid(precipTotal)&&precipTotal>0.5)||
+        rainCodes.length>=Math.max(3,Math.ceil(hours*0.10))){
+        if(rainCodes.length){
+          const counts=new Map();
+          for(const code of rainCodes)counts.set(code,(counts.get(code)||0)+1);
+          const code=[...counts.keys()].sort((a,b)=>weatherRank(b)-weatherRank(a)||(counts.get(b)-counts.get(a)))[0];
+          return [...(WEATHER[code]||["🌧️","Precipitación"]),code];
+        }
         return ["🌧️","Precipitación prevista durante el periodo",61];
       }
-
-      const cloudValues=hourlyWindow(h,"cloud_cover",h.time,startIndex,hours);
-      const cloud=average(cloudValues);
-      if(valid(cloud)){
-        const derived=cloud>=85?3:cloud>=55?2:cloud>=20?1:0;
-        return [...WEATHER[derived],derived];
+      if(fogCodes.length>=Math.max(6,Math.ceil(hours*0.25))){
+        const code=fogCodes.sort((a,b)=>count(b)-count(a))[0];
+        return [...(WEATHER[code]||["🌫️","Niebla"]),code];
       }
-
-      // Respaldo si el proveedor no entrega nubosidad: estimación a partir
-      // de la media de los códigos WMO de cielo (0 despejado ... 3 cubierto).
+      // Para tiempo seco se usa el código de cielo más frecuente, no el peor aislado.
       const skyCodes=codes.filter(code=>code>=0&&code<=3);
       if(skyCodes.length){
-        const mean=average(skyCodes);
-        const derived=mean>=2.5?3:mean>=1.5?2:mean>=0.5?1:0;
+        const counts=new Map();
+        for(const code of skyCodes)counts.set(code,(counts.get(code)||0)+1);
+        const maxCount=Math.max(...counts.values());
+        const leaders=[...counts.keys()].filter(code=>counts.get(code)===maxCount);
+        if(leaders.length===1){
+          const code=leaders[0];
+          return [...(WEATHER[code]||["❔","Estado del cielo no disponible"]),code];
+        }
+        const cloud=average(hourlyWindow(h,"cloud_cover",h.time,startIndex,hours));
+        const derived=valid(cloud)?(cloud>=85?3:cloud>=55?2:cloud>=20?1:0):leaders.sort((a,b)=>b-a)[0];
+        return [...(WEATHER[derived]||["❔","Estado del cielo no disponible"]),derived];
+      }
+      const cloud=average(hourlyWindow(h,"cloud_cover",h.time,startIndex,hours));
+      if(valid(cloud)){
+        const derived=cloud>=85?3:cloud>=55?2:cloud>=20?1:0;
         return [...WEATHER[derived],derived];
       }
       return ["❔","Estado del cielo no disponible en este modelo",null];
@@ -314,7 +319,6 @@
       return index>=0?index:Math.max(0,times.length-1);
     }
     function summarize(location,model,hours){
-      if(model==="arome")return null; // Fuera del dominio AROME France HD en toda la CAM.
       const block=location.models?.[model];
       if(!block||!["ok","stale"].includes(block.status)||!block.hourly?.time?.length)return null;
       if(model==="arome"&&hours>48)return null;
@@ -395,10 +399,10 @@
       document.getElementById("summaryRows").innerHTML=rows.join("");
       document.getElementById("tableHint").textContent=MODEL_LABELS[currentModel]+" · acumulados desde la primera hora disponible hasta "+currentHorizon+" h";
       document.getElementById("aromeDataNote").hidden=true;
-      document.getElementById("aromeNote").hidden=false;
+      document.getElementById("aromeNote").hidden=currentModel!=="arome";
       document.getElementById("horizonNote").textContent=currentModel==="arome"?
-        "AROME HD ofrece hasta 48 horas. A 72 h se muestra N/A; ARPEGE Europe no sustituye al resto de variables de AROME.":
-        "Icono representativo del periodo completo: fenómeno más relevante o nubosidad media. No se rellenan horas ausentes.";
+        "AROME France ofrece hasta 48 horas. A 72 h se muestra N/A; ARPEGE Europe aporta únicamente la nieve y no sustituye las demás variables de AROME.":
+        "Icono representativo del periodo completo: fenómeno persistente o predominante; episodios breves no dominan 48/72 h. No se rellenan horas ausentes.";
     }
     function showLocationCard(summary){
       const overlay=document.getElementById("locationOverlay");
@@ -436,10 +440,10 @@
         marker.addTo(markersLayer);shown++;
       }
       document.getElementById("mapStatus").textContent=shown+" / 9 localidades · "+MODEL_LABELS[currentModel]+" · "+currentHorizon+" h";
-      if(currentModel==="arome"&&currentHorizon===72)document.getElementById("mapStatus").textContent="AROME HD: horizonte de 72 h no disponible";
+      if(currentModel==="arome"&&currentHorizon===72)document.getElementById("mapStatus").textContent="AROME France: horizonte de 72 h no disponible";
     }
     function updateControls(){
-      if(currentModel==="arome")currentModel="ecmwf";
+      if(currentModel==="arome"&&currentHorizon>48)currentHorizon=48;
       document.querySelectorAll("[data-model]").forEach(b=>b.classList.toggle("active",b.dataset.model===currentModel));
       document.querySelectorAll("[data-horizon]").forEach(b=>b.classList.toggle("active",Number(b.dataset.horizon)===currentHorizon));
       const arome72=document.querySelector('[data-horizon="72"]');

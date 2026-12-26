@@ -54,33 +54,32 @@ const path = require("node:path");
     // Regresión específica: el icono debe representar el fenómeno predominante
     // de cada ventana, no arrastrar el fenómeno más intenso de las primeras horas.
     const horizonIconChecks = await page.evaluate(() => {
-      const times = Array.from({length:72}, (_,i) => new Date(Date.UTC(2026,0,1,i)).toISOString().slice(0,16));
+      const times = Array.from({length:72}, (_,i) => new Date(Date.now()+i*3600000).toISOString().slice(0,16));
       const block = {hourly:{
-        time:times,
-        weather_code:Array(72).fill(0),
+        time:times, weather_code:Array.from({length:72},(_,i)=>i<24?0:3),
         precipitation:Array(72).fill(0), rain:Array(72).fill(0),
         cloud_cover:Array.from({length:72},(_,i)=>i<24?0:100),
         snowfall:Array(72).fill(0),temperature_2m:Array(72).fill(5)
       }};
       const snow = {hourly:{time:times,snowfall:Array(72).fill(0)}};
       const icons = [24,48,72].map(hours=>weatherFor(block,snow,0,hours)[0]);
-      const aromeBlock={hourly:{time:times,weather_code:Array(72).fill(null),
-        precipitation:Array(72).fill(null),rain:Array(72).fill(null),cloud_cover:Array(72).fill(null)}};
-      const aromeNoSky=weatherFor(aromeBlock,snow,0,48);
-      return {
-        icons,
-        expected:["☀️","🌤️","⛅"],
-        changesAcrossHorizons:new Set(icons).size===3,
-        aromeNoSky,
-        aromeMarkedUnavailable:aromeNoSky[0]==="❔",
-        passed:icons[0]==="☀️"&&icons[1]==="🌤️"&&icons[2]==="⛅"&&aromeNoSky[0]==="❔"
-      };
+      const fogBlock={hourly:{time:times,weather_code:Array.from({length:72},(_,i)=>i<6?45:3),
+        precipitation:Array(72).fill(0),rain:Array(72).fill(0),cloud_cover:Array(72).fill(90)}};
+      const shortFogDoesNotDominate=weatherFor(fogBlock,snow,0,48)[0]==="☁️";
+      const aromeBlock={hourly:{time:times,weather_code:Array(72).fill(2),
+        precipitation:Array(72).fill(0),rain:Array(72).fill(0),cloud_cover:Array(72).fill(50),
+        temperature_2m:Array(72).fill(8),wind_speed_10m:Array(72).fill(5),wind_gusts_10m:Array(72).fill(9)}};
+      const aromeSummary=summarize({name:"Prueba",latitude:40.5,longitude:-3.6,models:{arome:{status:"ok",hourly:aromeBlock.hourly}}},"arome",48);
+      return {icons,expected:["☀️","🌤️","☁️"],changesAcrossHorizons:new Set(icons).size===3,
+        shortFogDoesNotDominate,aromeSummaryExists:!!aromeSummary,aromeHorizon:aromeSummary?.dataHours,
+        passed:icons[0]==="☀️"&&icons[1]==="🌤️"&&icons[2]==="☁️"&&shortFogDoesNotDominate&&!!aromeSummary&&aromeSummary.dataHours===48};
     });
     const realHorizonIcons = await page.evaluate(() => {
       const result = {};
       for (const model of ["ecmwf", "gfs", "arome"]) {
         result[model] = {};
-        for (const horizon of [24, 48, 72]) {
+        const horizons = model === "arome" ? [24, 48] : [24, 48, 72];
+      for (const horizon of horizons) {
           const values = locations.map(location => summarize(location, model, horizon))
             .filter(Boolean).map(summary => ({
               icon: summary.icon, condition: summary.condition,
@@ -94,7 +93,7 @@ const path = require("node:path");
     // Comprobar la interfaz real: los nueve iconos del DOM deben corresponder
     // al modelo y horizonte seleccionados, no quedarse con los del render anterior.
     const renderedMarkerChecks = {};
-    for (const model of ["ecmwf", "gfs"]) {
+    for (const model of ["ecmwf", "gfs", "arome"]) {
       renderedMarkerChecks[model] = {};
       await page.locator('[data-model="' + model + '"]').click();
       for (const horizon of [24, 48, 72]) {
@@ -175,7 +174,7 @@ const path = require("node:path");
     console.log(JSON.stringify(report, null, 2));
     if (desktop.markers !== 9 || desktop.rows !== 9 || !horizon48?.includes("48 h") ||
         !horizon72?.includes("72 h") || arome.activeModel !== "ecmwf" ||
-        !arome.buttonDisabled || !arome.coverageNoteVisible || arome.activeModel !== "ecmwf" || !popup.includes("Periodo:") ||
+        arome.buttonDisabled || arome.activeModel !== "ecmwf" || renderedMarkerChecks.arome?.[48]?.observed?.length !== 9 || !popup.includes("Periodo:") ||
         !popup.includes("Temperatura máx.") || (typeof popupPersistent !== "undefined" && !popupPersistent) || (typeof popupCentered !== "undefined" && !popupCentered) || (typeof dragCheck !== "undefined" && !dragCheck) ||
         !(desktop.alertCards > 0
           ? (desktop.alertText.includes("ACTIVO") || desktop.alertText.includes("PRÓXIMO"))
