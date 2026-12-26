@@ -48,3 +48,13 @@ jobs:
           git add data/radar.json
           git diff --cached --quiet || git commit -m "Actualizar datos meteorológicos"
           git push
+
+      - name: Publicar datos en la rama servida por GitHub Pages
+        run: |
+          cp data/radar.json /tmp/radar.json
+          git fetch origin ensemble-sanse-fase1
+          git checkout -B pages-sync origin/ensemble-sanse-fase1
+          cp /tmp/radar.json data/radar.json
+          git add data/radar.json
+          git diff --cached --quiet || git commit -m "Actualizar datos del radar publicado"
+          git push origin HEAD:ensemble-sanse-fase1
