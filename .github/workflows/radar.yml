@@ -8,6 +8,9 @@ on:
       - main
     paths-ignore:
       - "data/radar.json"
+      - "data/ensemble.json"
+      - "data/mapas_cam.json"
+      - "data/avisos_aemet_cam.json"
   schedule:
     - cron: "23 * * * *"
 
@@ -49,12 +52,30 @@ jobs:
           git diff --cached --quiet || git commit -m "Actualizar datos meteorológicos"
           git push
 
-      - name: Publicar datos en la rama servida por GitHub Pages
+      - name: Preparar todos los datos y la interfaz CAM para Pages
         run: |
-          cp data/radar.json /tmp/radar.json
-          git fetch origin ensemble-sanse-fase1
+          mkdir -p /tmp/meteo-pages/data
+          cp data/radar.json data/ensemble.json data/mapas_cam.json data/avisos_aemet_cam.json /tmp/meteo-pages/data/
+          git fetch origin +refs/heads/ensemble-sanse-fase1:refs/remotes/origin/ensemble-sanse-fase1 +refs/heads/mapas-meteo-cam-fase1:refs/remotes/origin/mapas-meteo-cam-fase1
+          git show origin/mapas-meteo-cam-fase1:mapas-cam.html > /tmp/meteo-pages/mapas-cam.html
           git checkout -B pages-sync origin/ensemble-sanse-fase1
-          cp /tmp/radar.json data/radar.json
-          git add data/radar.json
-          git diff --cached --quiet || git commit -m "Actualizar datos del radar publicado"
-          git push origin HEAD:ensemble-sanse-fase1
+          cp /tmp/meteo-pages/data/*.json data/
+          cp /tmp/meteo-pages/mapas-cam.html ./mapas-cam.html
+          git add -- data/radar.json data/ensemble.json data/mapas_cam.json data/avisos_aemet_cam.json mapas-cam.html
+          if git diff --cached --quiet; then
+            echo "La rama publicada ya contiene los últimos datos y el visor CAM validado."
+            exit 0
+          fi
+          git commit -m "Sincronizar datos y visor Meteo Radar publicado"
+          for attempt in 1 2 3; do
+            git fetch origin +refs/heads/ensemble-sanse-fase1:refs/remotes/origin/ensemble-sanse-fase1
+            git rebase origin/ensemble-sanse-fase1
+            if git push origin HEAD:ensemble-sanse-fase1; then
+              exit 0
+            fi
+            echo "Conflicto de publicación concurrente; reintentando ($attempt/3)..."
+            git rebase --abort || true
+            sleep $((attempt * 4))
+          done
+          echo "No se pudo publicar la sincronización tras tres intentos."
+          exit 1
