@@ -194,6 +194,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script>
     const DATA_URL = "./data/mapas_cam.json";
+    const MAX_DATA_AGE_MS = 4 * 60 * 60 * 1000;
     const BOUNDARY_URL = "./data/mapas_cam_limite_oficial.geojson";
     const ALERTS_URL = "./data/avisos_aemet_cam.json";
     const MODEL_LABELS = { ecmwf:"ECMWF · Europeo", gfs:"GFS", arome:"AROME*" };
@@ -551,6 +552,45 @@
         renderAlerts(null);
       }
     }
+    function updateDataFreshness(){
+      const generated=Date.parse(data?.generated_at||"");
+      const age=Number.isFinite(generated)?Math.max(0,Date.now()-generated):Infinity;
+      const label=document.getElementById("updated");
+      const stamp=Number.isFinite(generated)?new Date(generated).toLocaleString("es-ES"):"fecha desconocida";
+      if(age>MAX_DATA_AGE_MS){
+        label.textContent="Datos desactualizados · última generación: "+stamp;
+        label.style.color="#fbbf24";
+      }else{
+        label.textContent="Datos actualizados: "+stamp;
+        label.style.color="#34d399";
+      }
+    }
+    async function refreshForecast(){
+      if(document.hidden||!map)return;
+      try{
+        const response=await fetch(DATA_URL+"?v="+Date.now(),{cache:"no-store"});
+        if(!response.ok)throw new Error("HTTP "+response.status);
+        const fresh=await response.json();
+        if(!fresh.generated_at||!fresh.locations||!Object.keys(fresh.locations).length)
+          throw new Error("El JSON recibido no contiene previsiones válidas.");
+        const incoming=Date.parse(fresh.generated_at);
+        const current=Date.parse(data?.generated_at||"");
+        if(!Number.isFinite(incoming))throw new Error("La fecha de generación no es válida.");
+        if(!Number.isFinite(current)||incoming>=current){
+          data=fresh;
+          locations=Object.values(data.locations);
+          updateDataFreshness();
+          updateControls();
+        }else{
+          updateDataFreshness();
+        }
+      }catch(error){
+        console.error("No se pudieron renovar las previsiones CAM:",error);
+        const label=document.getElementById("updated");
+        label.textContent="Sin conexión a datos nuevos · se conservan los últimos datos";
+        label.style.color="#fbbf24";
+      }
+    }
     async function load(){
       try{
         const [forecastResponse,boundaryResponse]=await Promise.all([
@@ -563,7 +603,7 @@
         const geojson=await boundaryResponse.json();
         locations=Object.values(data.locations||{});
         if(!locations.length)throw new Error("El archivo de previsiones no contiene localidades.");
-        document.getElementById("updated").textContent="Datos actualizados: "+new Date(data.generated_at).toLocaleString("es-ES");
+        updateDataFreshness();
         initMap(geojson);
         updateControls();
         loadAlerts();
@@ -584,6 +624,8 @@
     load();
     // Los avisos tienen su propio refresco: no dependen de que se recargue el mapa.
     setInterval(loadAlerts,5*60*1000);
+    setInterval(refreshForecast,10*60*1000);
+    window.addEventListener("online",refreshForecast);
   </script>
 </body>
 </html>
