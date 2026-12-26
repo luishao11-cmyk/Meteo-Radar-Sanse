@@ -206,7 +206,7 @@
       56:["🌧️","Llovizna engelante"],57:["🌧️","Llovizna engelante intensa"],61:["🌧️","Lluvia débil"],63:["🌧️","Lluvia"],65:["🌧️","Lluvia intensa"],
       66:["🌧️","Lluvia engelante"],67:["🌧️","Lluvia engelante intensa"],71:["🌨️","Nieve débil"],73:["❄️","Nieve"],75:["❄️","Nevada intensa"],
       77:["🌨️","Granos de nieve"],80:["🌦️","Chubascos débiles"],81:["🌧️","Chubascos"],82:["🌧️","Chubascos fuertes"],
-      85:["🌨️","Chubascos de nieve"],86:["❄️","Nevadas fuertes"],95:["⛈️","Tormenta"],96:["⛈️","Tormenta con granizo"],99:["⛈️","Tormenta fuerte con granizo"]
+      85:["🌨️","Chubascos de nieve"],86:["❄️","Nevadas fuertes"],95:["⛈️","Tormenta"],96:["⛈️","Tormenta con granizo"],97:["⛈️","Tormenta fuerte"],99:["⛈️","Tormenta fuerte con granizo"]
     };
     const valid = value => value !== null && value !== undefined && Number.isFinite(Number(value));
     const average = values => { const a=values.filter(valid).map(Number); return a.length ? a.reduce((x,y)=>x+y,0)/a.length : null; };
@@ -220,7 +220,7 @@
 
     function weatherRank(code){
       const n=Number(code);
-      if([95,96,99].includes(n))return 9;
+      if([95,96,97,99].includes(n))return 9;
       if([85,86].includes(n))return 8;
       if([80,81,82].includes(n))return 7;
       if([71,73,75,77].includes(n))return 6;
