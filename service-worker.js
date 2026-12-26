@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "meteo-radar-sanse-v5";
+const CACHE_NAME = "meteo-radar-sanse-v6";
 const APP_SHELL = [
   "./",
   "./index.html",
