@@ -3,6 +3,11 @@ name: Meteo Radar Sanse
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "data/radar.json"
   schedule:
     - cron: "23 * * * *"
 
