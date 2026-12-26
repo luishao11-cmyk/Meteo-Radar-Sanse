@@ -78,7 +78,8 @@ const path = require("node:path");
       const result = {};
       for (const model of ["ecmwf", "gfs", "arome"]) {
         result[model] = {};
-        for (const horizon of [24, 48, 72]) {
+        const horizons = model === "arome" ? [24, 48] : [24, 48, 72];
+      for (const horizon of horizons) {
           const values = locations.map(location => summarize(location, model, horizon))
             .filter(Boolean).map(summary => ({
               icon: summary.icon, condition: summary.condition,
@@ -173,7 +174,7 @@ const path = require("node:path");
     console.log(JSON.stringify(report, null, 2));
     if (desktop.markers !== 9 || desktop.rows !== 9 || !horizon48?.includes("48 h") ||
         !horizon72?.includes("72 h") || arome.activeModel !== "ecmwf" ||
-        arome.buttonDisabled || arome.activeModel !== "ecmwf" || !popup.includes("Periodo:") ||
+        arome.buttonDisabled || arome.activeModel !== "ecmwf" || renderedMarkerChecks.arome?.[48]?.observed?.length !== 9 || !popup.includes("Periodo:") ||
         !popup.includes("Temperatura máx.") || (typeof popupPersistent !== "undefined" && !popupPersistent) || (typeof popupCentered !== "undefined" && !popupCentered) || (typeof dragCheck !== "undefined" && !dragCheck) ||
         !(desktop.alertCards > 0
           ? (desktop.alertText.includes("ACTIVO") || desktop.alertText.includes("PRÓXIMO"))
