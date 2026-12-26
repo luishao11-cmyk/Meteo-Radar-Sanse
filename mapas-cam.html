@@ -237,7 +237,7 @@
       const values=Array.isArray(hourly?.[key])?hourly[key]:[];
       let sourceStart=startIndex;
       const targetTime=referenceTimes?.[startIndex];
-      // ARPEGE puede devolver una serie con un inicio distinto al de AROME HD.
+      // ARPEGE puede devolver una serie con un inicio distinto al de AROME France.
       // Alinear por fecha/hora evita desplazar la nieve respecto al resto de variables.
       if(targetTime&&Array.isArray(hourly?.time)&&hourly.time.length){
         const alignedIndex=hourly.time.findIndex(value=>value>=targetTime);
@@ -443,6 +443,7 @@
       if(currentModel==="arome"&&currentHorizon===72)document.getElementById("mapStatus").textContent="AROME France: horizonte de 72 h no disponible";
     }
     function updateControls(){
+      if(currentModel==="arome"&&currentHorizon>48)currentHorizon=48;
       document.querySelectorAll("[data-model]").forEach(b=>b.classList.toggle("active",b.dataset.model===currentModel));
       document.querySelectorAll("[data-horizon]").forEach(b=>b.classList.toggle("active",Number(b.dataset.horizon)===currentHorizon));
       const arome72=document.querySelector('[data-horizon="72"]');
