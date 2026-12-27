@@ -96,7 +96,8 @@ const path = require("node:path");
     for (const model of ["ecmwf", "gfs", "arome"]) {
       renderedMarkerChecks[model] = {};
       await page.locator('[data-model="' + model + '"]').click();
-      for (const horizon of [24, 48, 72]) {
+      const horizons = model === "arome" ? [24, 48] : [24, 48, 72];
+      for (const horizon of horizons) {
         await page.locator('[data-horizon="' + horizon + '"]').click();
         await page.waitForTimeout(150);
         const observed = await page.locator(".leaflet-marker-icon .wx-marker .icon").allTextContents();
