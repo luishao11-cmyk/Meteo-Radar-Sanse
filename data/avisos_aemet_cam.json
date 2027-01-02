@@ -1,7 +1,7 @@
 {
   "status": "error",
   "source": "AEMET OpenData · avisos CAP · Comunidad de Madrid (área 72)",
-  "generated_at": "2027-01-01T17:42:27.019771+00:00",
+  "generated_at": "2027-01-02T00:08:32.101536+00:00",
   "alerts": [],
-  "message": "502 Server Error: Bad Gateway for url: https://opendata.aemet.es/opendata/api/avisos_cap/ultimoelaborado/area/72"
+  "message": "HTTPSConnectionPool(host='opendata.aemet.es', port=443): Read timed out. (read timeout=60)"
 }
