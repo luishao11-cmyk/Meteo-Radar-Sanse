@@ -1,7 +1,7 @@
 {
   "status": "error",
   "source": "AEMET OpenData · avisos CAP · Comunidad de Madrid (área 72)",
-  "generated_at": "2027-01-02T07:06:05.604494+00:00",
+  "generated_at": "2027-01-02T16:35:07.300873+00:00",
   "alerts": [],
-  "message": "504 Server Error: Gateway Timeout for url: https://opendata.aemet.es/opendata/api/avisos_cap/ultimoelaborado/area/72"
+  "message": "HTTPSConnectionPool(host='opendata.aemet.es', port=443): Read timed out. (read timeout=60)"
 }
